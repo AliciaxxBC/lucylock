@@ -2,7 +2,7 @@ name: Lucy Lock checks
 
 on:
   push:
-    branches: [main, "dev/**"]
+    branches: [main, "dev/**", "foundation/**"]
   pull_request:
     branches: [main]
 
