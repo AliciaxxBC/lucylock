@@ -19,10 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm install
       - run: npm run check
-      - name: Publish tested development bundle
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+      - name: Publish CI-tested browser bundle
+        if: github.event_name == 'push'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -32,5 +33,5 @@ jobs:
             echo "The tested bundle is already current."
             exit 0
           fi
-          git commit -m "Publish tested Lucy Lock development bundle [skip ci]"
+          git commit -m "Publish CI-tested Lucy Lock bundle [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
