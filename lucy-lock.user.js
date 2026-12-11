@@ -1,57 +1,79 @@
 // ==UserScript==
-// @name         Lucy Lock (Development)
+// @name         Lucy Lock
 // @namespace    https://github.com/AliciaxxBC/lucylock
-// @version      0.2.1
-// @description  Loads the latest tested Lucy Lock development build for Bondage Club.
-// @author       AliciaxxBC
-// @match        https://www.bondageprojects.elementfx.com/R*/*
-// @match        https://bondageprojects.elementfx.com/R*/*
-// @match        https://www.bondage-europe.com/R*/*
-// @match        https://bondage-europe.com/R*/*
-// @match        https://www.bondageeurope.com/R*/*
-// @match        https://bondageeurope.com/R*/*
-// @match        https://www.bondage-asia.com/club/R*
+// @version      0.2.2
+// @description  Loads the latest CI-tested Lucy Lock build for Bondage Club.
+// @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)(\/.*)?$/
+// @exclude      *://*/changelog.html*
 // @run-at       document-end
 // @inject-into  page
+// @author       AliciaxxBC
+// @noframes
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/AliciaxxBC/lucylock/foundation/0.1.0/lucy-lock.user.js
-// @downloadURL  https://raw.githubusercontent.com/AliciaxxBC/lucylock/foundation/0.1.0/lucy-lock.user.js
+// @homepageURL  https://github.com/AliciaxxBC/lucylock
 // @supportURL   https://github.com/AliciaxxBC/lucylock/issues
+// @downloadURL  https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js
+// @updateURL    https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js
 // ==/UserScript==
 
 (() => {
   "use strict";
 
-  // The development CI publishes this exact file only after type checks,
-  // automated tests and the browser build succeed.
+  const ROOT = window;
+  const INSTANCE_KEY = "__LUCY_LOCK_LOADER__";
   const BUILD_URL =
-    "https://raw.githubusercontent.com/AliciaxxBC/lucylock/foundation/0.1.0/dist/bundle.js";
-  const GUARD = Symbol.for("lucy-lock.loader.0.2.1");
+    "https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/dist/bundle.js";
 
-  if (window[GUARD]) return;
-  window[GUARD] = true;
+  const previous = ROOT[INSTANCE_KEY];
+  if (previous && typeof previous.stop === "function") {
+    try { previous.stop(); }
+    catch (error) { console.warn("[Lucy Lock] Previous instance cleanup failed:", error); }
+  }
 
-  const load = (attempt = 1) => {
-    const script = document.createElement("script");
-    script.src = `${BUILD_URL}?v=${Date.now()}`;
+  let stopped = false;
+  let script = null;
+  let retryTimer = null;
+
+  const instance = {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      retryTimer = null;
+      if (script) {
+        script.remove();
+        script = null;
+      }
+      if (ROOT[INSTANCE_KEY] === instance) delete ROOT[INSTANCE_KEY];
+    }
+  };
+
+  ROOT[INSTANCE_KEY] = instance;
+
+  function load(attempt = 1) {
+    if (stopped) return;
+    script = document.createElement("script");
+    script.src = BUILD_URL + "?v=" + Date.now();
     script.crossOrigin = "anonymous";
-    script.dataset.lucyLock = "0.2.1";
+    script.dataset.lucyLock = "0.2.2";
+
+    script.onload = () => {
+      if (stopped) script?.remove();
+      else console.info("[Lucy Lock] Loaded the main-branch build.");
+    };
 
     script.onerror = () => {
-      script.remove();
-
-      if (attempt < 4) {
-        window.setTimeout(() => load(attempt + 1), attempt * 2500);
+      script?.remove();
+      script = null;
+      if (attempt < 4 && !stopped) {
+        retryTimer = setTimeout(() => load(attempt + 1), attempt * 2000);
       } else {
-        console.error(
-          "[Lucy Lock] The development bundle could not be loaded. " +
-          "Check the latest GitHub Actions run for the foundation/0.1.0 branch."
-        );
+        console.error("[Lucy Lock] Could not load the main-branch bundle. Check GitHub Actions.");
       }
     };
 
-    document.head.appendChild(script);
-  };
+    (document.head || document.documentElement).appendChild(script);
+  }
 
   load();
 })();
