@@ -1,0 +1,385 @@
+import { APP_VERSION } from "../config.js";
+import type { PublicLockRecord } from "../platform/LockNetwork.js";
+import type { PadlockFeature } from "../features/padlock/index.js";
+import type { RuntimeManager } from "../runtime/RuntimeManager.js";
+import type { BondageClubAdapter } from "../platform/BondageClubAdapter.js";
+import type { LockIntegration } from "../platform/LockIntegration.js";
+import { PANEL_CSS } from "./styles.js";
+
+const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-label="Lucy Lock"><path d="M18 28v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#ffc4df" stroke-width="6" stroke-linecap="round"/><rect x="9" y="27" width="46" height="33" rx="8" fill="#d45496"/><path d="M32 37c-5-7-13 1-7 7l7 7 7-7c6-6-2-14-7-7Z" fill="#672044"/></svg>`;
+type Page = "home" | "locks" | "key" | "access" | "log";
+type LocalRecord = ReturnType<PadlockFeature["listLocks"]>[number];
+
+const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[character]!);
+const member = (value: number | null | undefined) => value == null ? "Not set" : `#${value}`;
+const statusLabel = (status: string) => status === "quarantined" ? "Repair paused" : status;
+
+export class LucyLockPanel {
+  private host: HTMLDivElement | null = null;
+  private root: ShadowRoot | null = null;
+  private page: Page = "home";
+  private selected = "";
+  private toastTimer = 0;
+  private readonly disconnects: Array<() => void> = [];
+
+  constructor(
+    private readonly feature: PadlockFeature,
+    private readonly runtime: RuntimeManager,
+    private readonly adapter: BondageClubAdapter,
+    private readonly integration: LockIntegration
+  ) {}
+
+  mount(): void {
+    if (this.host || !document.body) return;
+    this.host = document.createElement("div");
+    this.host.id = "lucy-lock-root";
+    this.root = this.host.attachShadow({ mode: "open" });
+    this.root.innerHTML = `<style>${PANEL_CSS}</style>
+      <section id="window">
+        <header id="drag">${LOGO}<div class="brand"><b>Lucy's Lock</b><small>Single-key security · v${APP_VERSION}</small></div>
+          <div class="actions-head"><button class="icon" data-action="min" aria-label="Minimise">−</button><button class="icon" data-action="hide" aria-label="Close panel">×</button></div>
+        </header>
+        <div class="body">
+          <div class="status" id="integration-status">● STARTING BONDAGE CLUB INTEGRATION</div>
+          <nav class="tabs">
+            <button class="tab active" data-page="home">Home</button><button class="tab" data-page="locks">Locks</button>
+            <button class="tab" data-page="key">Key</button><button class="tab" data-page="access">Access</button><button class="tab" data-page="log">Log</button>
+          </nav>
+          <main class="content" id="content"></main>
+          <div class="footer">ONE KEYHOLDER · NO OWNER UNLOCK EXCEPTION · LOCAL CLIENT ENFORCEMENT</div>
+        </div>
+        <div id="toast" class="toast hidden" role="status"></div>
+      </section>`;
+    document.body.appendChild(this.host);
+    this.root.addEventListener("click", event => { void this.click(event); });
+    this.root.addEventListener("submit", event => { void this.submit(event); });
+    this.root.addEventListener("change", event => {
+      const target = event.target;
+      if (target instanceof HTMLSelectElement && target.id === "access-record") {
+        this.selected = target.value;
+        this.render();
+      }
+    });
+    this.disconnects.push(this.integration.network.subscribe(() => this.render()));
+    this.disconnects.push(this.integration.subscribeStatus(message => {
+      this.toast(message);
+      this.renderHeaderStatus();
+    }));
+    this.drag();
+    this.render();
+  }
+
+  private localLocks(): LocalRecord[] {
+    return this.feature.listLocks().filter(record => record.status === "active" || record.status === "quarantined");
+  }
+
+  private remoteLocks(): PublicLockRecord[] {
+    return this.integration.network.getRemoteLocks();
+  }
+
+  private findLocal(id: string): LocalRecord | null {
+    return this.feature.getLock(id);
+  }
+
+  private findRemote(ref: string): PublicLockRecord | null {
+    if (!ref.startsWith("remote:")) return null;
+    const [, memberText, group] = ref.split(":");
+    const wearer = Number(memberText);
+    return Number.isSafeInteger(wearer) && group ? this.integration.network.getRemoteLock(wearer, group) : null;
+  }
+
+  private renderHeaderStatus(): void {
+    const status = this.root?.querySelector<HTMLElement>("#integration-status");
+    if (!status) return;
+    if (this.integration.isReady()) {
+      status.textContent = "● LIVE GAME INTEGRATION ACTIVE";
+      status.classList.add("ready");
+    } else {
+      status.textContent = "● BONDAGE CLUB INTEGRATION NOT READY";
+      status.classList.remove("ready");
+    }
+  }
+
+  private render(): void {
+    if (!this.root) return;
+    this.renderHeaderStatus();
+    for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-page]")) {
+      button.classList.toggle("active", button.dataset.page === this.page);
+    }
+    const content = this.root.querySelector<HTMLElement>("#content");
+    if (!content) return;
+
+    const locks = this.localLocks();
+    const remote = this.remoteLocks();
+    const selectedLocal = this.selected.startsWith("local:") ? this.findLocal(this.selected.slice(6)) : null;
+    const selectedRemote = this.findRemote(this.selected);
+    const me = this.adapter.playerMemberNumber();
+
+    if (this.page === "home") {
+      const runtime = this.runtime.status();
+      const active = locks.filter(record => record.status === "active").length;
+      content.innerHTML = `
+        <h2 class="title">Your lock framework</h2>
+        <p class="muted">A live Bondage Club lock with an explicit sole keyholder, wearer-side inventory verification, room messaging and bounded repair handling.</p>
+        <div class="cards">
+          <div class="metric"><b>${active}</b><small>Active locks on you</small></div>
+          <div class="metric"><b>${remote.length}</b><small>Locks in this room</small></div>
+          <div class="metric"><b>${runtime.filter(item => item.status === "running").length}/${runtime.length}</b><small>Runtime services</small></div>
+          <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
+        </div>
+        <div class="notice ${this.integration.isReady() ? "success" : "warn"}">
+          <b>${this.integration.isReady() ? "Game hooks are active." : "Integration is not ready."}</b>
+          ${this.integration.isReady() ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected." : "The lock interface is waiting for Bondage Club's R134 APIs and player data."}
+        </div>
+        <div class="section"><h3>Current player</h3>
+          <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
+          <div class="row"><span class="muted">Room</span><span>${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
+          <div class="row"><span class="muted">ExtensionSettings</span><span>${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
+          <div class="row"><span class="muted">Current owner</span><span>${member(this.adapter.ownerMemberNumber())}</span></div>
+        </div>
+        <div class="notice">The wearer and BC owner receive no automatic unlock key. Managers can manage access but cannot unlock or transfer the sole key.</div>
+        <p class="muted">Client-side protections can detect and repair many changes while the wearer's Lucy Lock script is running. They are not server-authoritative and cannot prevent a determined user from changing their own browser.</p>`;
+    } else if (this.page === "locks") {
+      const available = this.adapter.listEquippedSlots().filter(slot => !slot.locked);
+      content.innerHTML = `
+        <h2 class="title">Apply a Lucy Lock</h2>
+        <p class="muted">Choose an item currently worn by you and the one member who will hold its key. The wearer creates and owns the lock record.</p>
+        <form class="section form" data-form="create">
+          <div class="field full"><label>Currently worn, unlocked item</label>
+            <select name="group" required ${available.length ? "" : "disabled"}>
+              ${available.map(slot => `<option value="${esc(slot.group)}">${esc(slot.itemName)} · ${esc(slot.group)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field full"><label>Sole keyholder member number</label><input name="holder" type="number" min="1" step="1" placeholder="Member number" required></div>
+          <div class="field full"><button class="btn" type="submit" ${this.integration.isReady() && available.length ? "" : "disabled"}>Apply and verify Lucy Lock</button></div>
+        </form>
+        ${available.length ? "" : `<div class="empty">No unlocked worn item slots are available. Equip an item first, or unlock the item using its existing lock.</div>`}
+        <div class="section"><h3>Your locks</h3>
+          ${locks.map(record => `<div class="item">
+            <div class="row"><b>${esc(record.itemName)}</b><span class="pill ${record.status === "quarantined" ? "warning" : ""}">${esc(statusLabel(record.status))}</span></div>
+            <div class="row"><span class="muted">Slot</span><span>${esc(record.itemGroup)}</span></div>
+            <div class="row"><span class="muted">Sole keyholder</span><span>${member(record.soleKeyholder)}</span></div>
+            <div class="row"><span class="muted">BC owner</span><span>${member(record.ownerMemberNumber)} · no unlock key</span></div>
+            <button class="btn secondary" data-action="select-local" data-id="${esc(record.id)}">Manage access</button>
+          </div>`).join("") || `<div class="empty">You do not currently have any Lucy Locks.</div>`}
+        </div>
+        ${selectedLocal ? `<div class="notice">Selected: ${esc(selectedLocal.itemName)} · ${esc(selectedLocal.itemGroup)}. The only person who can unlock it is ${member(selectedLocal.soleKeyholder)}. The wearer cannot use their own key.</div>` : ""}`;
+    } else if (this.page === "key") {
+      const holderLocks = remote.filter(record => me === record.soleKeyholder && me !== record.ownerMemberNumber && me !== record.wearerMemberNumber);
+      const invitations = remote.filter(record => record.pendingHandoff?.toMemberNumber === me && me !== record.ownerMemberNumber);
+      const pendingOutgoing = remote.filter(record => record.pendingHandoff?.fromMemberNumber === me && record.soleKeyholder === me);
+      content.innerHTML = `
+        <h2 class="title">Your keys and handoffs</h2>
+        <p class="muted">A handoff is only completed when the invited member accepts. The current holder remains the only keyholder until then.</p>
+        <div class="section"><h3>Locks you hold a key to</h3>
+          ${holderLocks.map(record => this.renderRemoteKeyCard(record, me, "holder")).join("") || `<div class="empty">No active Lucy Lock keys are assigned to you in this room.</div>`}
+        </div>
+        <div class="section"><h3>Handoff invitations to you</h3>
+          ${invitations.map(record => this.renderRemoteKeyCard(record, me, "invitee")).join("") || `<div class="empty">No pending handoff invitations.</div>`}
+        </div>
+        <div class="section"><h3>Your outgoing handoffs</h3>
+          ${pendingOutgoing.map(record => this.renderRemoteKeyCard(record, me, "sender")).join("") || `<div class="empty">You have not offered any pending handoffs.</div>`}
+        </div>
+        <div class="section"><h3>Locks on you</h3>
+          ${locks.map(record => `<div class="item"><b>${esc(record.itemName)}</b><div class="row"><span class="muted">Keyholder</span><span>${member(record.soleKeyholder)}</span></div><div class="muted">You cannot unlock this lock from the wearer account.</div></div>`).join("") || `<div class="empty">No Lucy Locks are currently registered on you.</div>`}
+        </div>`;
+    } else if (this.page === "access") {
+      const candidates = [
+        ...locks.map(record => ({ ref: `local:${record.id}`, label: `${record.itemName} · on you`, record, remote: false })),
+        ...remote.map(record => ({ ref: `remote:${record.wearerMemberNumber}:${record.itemGroup}`, label: `${record.itemName} · wearer ${record.wearerMemberNumber}`, record, remote: true }))
+      ];
+      const selected = candidates.find(item => item.ref === this.selected) ?? candidates[0] ?? null;
+      const record = selected?.record ?? null;
+      content.innerHTML = `
+        <h2 class="title">Permission management</h2>
+        <p class="muted">Managers can inspect and change access settings. A manager never receives the sole key and cannot unlock or hand it off.</p>
+        ${candidates.length ? `<div class="field"><label>Lock record</label><select id="access-record">${candidates.map(item => `<option value="${esc(item.ref)}" ${item.ref === selected?.ref ? "selected" : ""}>${esc(item.label)}</option>`).join("")}</select></div>` : `<div class="empty">No local or room lock records are available.</div>`}
+        ${record && selected ? `
+          <div class="section"><div class="row"><span class="muted">Sole keyholder</span><span>${member(record.soleKeyholder)}</span></div>
+            <div class="row"><span class="muted">BC owner</span><span>${member(record.ownerMemberNumber)} · cannot unlock</span></div>
+            <div class="row"><span class="muted">Wearer</span><span>${member(record.wearerMemberNumber)}</span></div>
+          </div>
+          <div class="section"><h3>Managers</h3>
+            ${record.managers.map(id => `<div class="row"><span>${member(id)}</span><button class="btn secondary" data-action="remove-manager" data-ref="${esc(selected.ref)}" data-id="${id}">Remove</button></div>`).join("") || `<p class="muted">No managers assigned.</p>`}
+            <form class="section" data-form="manager" data-ref="${esc(selected.ref)}">
+              <div class="field"><label>Add manager member number</label><input name="manager" type="number" min="1" step="1" required></div>
+              <button class="btn secondary" type="submit">Grant management</button>
+            </form>
+          </div>
+        ` : ""}`;
+    } else {
+      const events = [...this.feature.getState().audit].reverse();
+      void this.feature.auditIsValid().then(valid => {
+        const element = this.root?.querySelector<HTMLElement>("#audit-valid");
+        if (element) element.textContent = valid ? "Valid" : "Invalid / edited";
+      });
+      content.innerHTML = `
+        <h2 class="title">Audit history</h2>
+        <p class="muted">Hash-linked SHA-256 events make edits visible. This is tamper-evident, not a server-side trust anchor.</p>
+        <div class="row"><span class="muted">Chain status</span><span id="audit-valid">Checking…</span></div>
+        ${events.slice(0, 60).map(event => `<div class="event"><b>${esc(event.kind.replaceAll("_", " "))}</b>
+          <div class="muted">${new Date(event.at).toLocaleString()} · actor ${member(event.actor)} · ${esc(event.detail)}</div>
+          <div class="muted">${esc(event.hash.slice(0, 18))}…</div>
+        </div>`).join("") || `<div class="empty">No audit events have been recorded.</div>`}`;
+    }
+  }
+
+  private renderRemoteKeyCard(record: PublicLockRecord, me: number | null, kind: "holder" | "invitee" | "sender"): string {
+    const pending = record.pendingHandoff;
+    const expired = !!pending && Date.now() > pending.expiresAt;
+    return `<div class="item">
+      <div class="row"><b>${esc(record.itemName)}</b><span class="pill">${esc(record.status)}</span></div>
+      <div class="row"><span class="muted">Wearer</span><span>${member(record.wearerMemberNumber)}</span></div>
+      <div class="row"><span class="muted">Sole keyholder</span><span>${member(record.soleKeyholder)}</span></div>
+      <div class="row"><span class="muted">Owner</span><span>${member(record.ownerMemberNumber)} · no unlock key</span></div>
+      ${kind === "holder" ? `
+        <button class="btn" data-action="unlock" data-wearer="${record.wearerMemberNumber}" data-group="${esc(record.itemGroup)}">Request unlock</button>
+        ${pending ? `<div class="notice">Handoff pending to ${member(pending.toMemberNumber)}${expired ? " · expired" : ` · expires ${new Date(pending.expiresAt).toLocaleString()}`}<button class="btn secondary" data-action="cancel-handoff" data-wearer="${record.wearerMemberNumber}" data-group="${esc(record.itemGroup)}">Cancel offer</button></div>` : `
+          <form class="form handoff-form" data-form="handoff" data-wearer="${record.wearerMemberNumber}" data-group="${esc(record.itemGroup)}">
+            <div class="field"><label>New keyholder #</label><input name="target" type="number" min="1" step="1" required></div>
+            <button class="btn" type="submit">Offer key handoff</button>
+          </form>`}
+      ` : kind === "invitee" ? `
+        <div class="notice">${expired ? "This invitation has expired." : `You have been invited to become the sole keyholder. Expires ${new Date(pending!.expiresAt).toLocaleString()}.`}
+          <button class="btn" data-action="accept-handoff" data-wearer="${record.wearerMemberNumber}" data-group="${esc(record.itemGroup)}" ${expired ? "disabled" : ""}>Accept invitation</button>
+        </div>
+      ` : `<div class="notice">${expired ? "This invitation has expired." : `Waiting for ${member(pending!.toMemberNumber)} to accept.`}</div>`}
+    </div>`;
+  }
+
+  private async submit(event: Event): Promise<void> {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    event.preventDefault();
+    const data = new FormData(form);
+    const actor = this.adapter.playerMemberNumber();
+    try {
+      if (form.dataset.form === "create") {
+        const group = String(data.get("group") ?? "");
+        const keyholder = Number(data.get("holder"));
+        const record = await this.integration.createLock(group, keyholder);
+        this.selected = `local:${record.id}`;
+        this.page = "locks";
+        this.toast(`Lucy Lock applied and verified on ${record.itemGroup}.`);
+      } else if (form.dataset.form === "handoff") {
+        const wearer = Number(form.dataset.wearer);
+        const group = String(form.dataset.group ?? "");
+        const record = this.integration.network.getRemoteLock(wearer, group);
+        if (!record) throw new Error("That room lock is no longer available.");
+        const target = Number(data.get("target"));
+        if (target === this.adapter.ownerMemberNumber()) throw new Error("The Bondage Club owner cannot receive the Lucy Lock key.");
+        if (!this.integration.offerHandoff(record, target)) throw new Error("The handoff could not be sent. Check that you are the sole keyholder and that you are in the same room as the wearer.");
+      } else if (form.dataset.form === "manager") {
+        if (!actor) throw new Error("Bondage Club member number not detected.");
+        const ref = String(form.dataset.ref ?? "");
+        const manager = Number(data.get("manager"));
+        if (manager === this.adapter.ownerMemberNumber()) throw new Error("The Bondage Club owner cannot be added as a Lucy Lock manager.");
+        if (ref.startsWith("local:")) {
+          const id = ref.slice(6);
+          const record = this.findLocal(id);
+          if (record && manager === record.ownerMemberNumber) throw new Error("The Bondage Club owner cannot be added as a Lucy Lock manager.");
+          await this.feature.setManager(id, actor, manager, true);
+        } else {
+          const record = this.findRemote(ref);
+          if (!record || manager === record.ownerMemberNumber || !this.integration.updateRemoteManager(record, manager, true)) {
+            throw new Error("Manager access could not be updated. Only the keyholder or an existing manager can change this list.");
+          }
+        }
+        this.toast(`Management access updated for ${member(manager)}.`);
+      }
+    } catch (error) {
+      this.toast(error instanceof Error ? error.message : String(error));
+    }
+    this.render();
+  }
+
+  private async click(event: Event): Promise<void> {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const navigation = target.closest<HTMLElement>("[data-page]");
+    if (navigation?.dataset.page) {
+      this.page = navigation.dataset.page as Page;
+      this.render();
+      return;
+    }
+    const button = target.closest<HTMLElement>("[data-action]");
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === "min") { this.root?.querySelector("#window")?.classList.toggle("min"); return; }
+    if (action === "hide") {
+      for (const disconnect of this.disconnects.splice(0)) disconnect();
+      this.host?.remove(); this.host = null; this.root = null;
+      return;
+    }
+
+    try {
+      if (action === "select-local") {
+        this.selected = `local:${button.dataset.id ?? ""}`;
+        this.page = "access";
+      } else if (action === "unlock") {
+        const record = this.integration.network.getRemoteLock(Number(button.dataset.wearer), String(button.dataset.group ?? ""));
+        if (!record || !this.integration.requestUnlock(record)) {
+          throw new Error("Unlock request was not sent. You must be the current sole keyholder, not the wearer or their owner, and share a room with them.");
+        }
+      } else if (action === "accept-handoff" || action === "cancel-handoff") {
+        const record = this.integration.network.getRemoteLock(Number(button.dataset.wearer), String(button.dataset.group ?? ""));
+        if (!record) throw new Error("That handoff invitation is no longer available.");
+        const sent = action === "accept-handoff"
+          ? this.integration.network.acceptHandoff(record)
+          : this.integration.network.cancelHandoff(record);
+        if (!sent) throw new Error("The handoff action could not be sent. Check the invitation and your current keyholder permissions.");
+        this.toast(action === "accept-handoff" ? "Acceptance sent; waiting for the wearer to confirm the new key." : "Cancellation sent.");
+      } else if (action === "remove-manager") {
+        const ref = String(button.dataset.ref ?? "");
+        const manager = Number(button.dataset.id);
+        if (ref.startsWith("local:")) {
+          const actor = this.adapter.playerMemberNumber();
+          if (!actor) throw new Error("Player identity not detected.");
+          await this.feature.setManager(ref.slice(6), actor, manager, false);
+        } else {
+          const record = this.findRemote(ref);
+          if (!record || !this.integration.updateRemoteManager(record, manager, false)) {
+            throw new Error("Manager could not be removed. Only the keyholder or a current manager can edit this list.");
+          }
+        }
+        this.toast(`Manager ${member(manager)} removed.`);
+      }
+    } catch (error) {
+      this.toast(error instanceof Error ? error.message : String(error));
+    }
+    this.render();
+  }
+
+  private toast(message: string): void {
+    const element = this.root?.querySelector<HTMLElement>("#toast");
+    if (!element) return;
+    element.textContent = message;
+    element.classList.remove("hidden");
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => element.classList.add("hidden"), 5000);
+  }
+
+  private drag(): void {
+    const header = this.root?.querySelector<HTMLElement>("#drag");
+    const panel = this.root?.querySelector<HTMLElement>("#window");
+    if (!header || !panel) return;
+    let start: { x: number; y: number; left: number; top: number } | null = null;
+    header.addEventListener("pointerdown", event => {
+      if ((event.target as Element).closest("button")) return;
+      const rect = panel.getBoundingClientRect();
+      start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+      header.setPointerCapture(event.pointerId);
+    });
+    header.addEventListener("pointermove", event => {
+      if (!start) return;
+      panel.style.left = `${Math.max(0, Math.min(innerWidth - 60, start.left + event.clientX - start.x))}px`;
+      panel.style.top = `${Math.max(0, Math.min(innerHeight - 60, start.top + event.clientY - start.y))}px`;
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+    });
+    header.addEventListener("pointerup", () => { start = null; });
+    header.addEventListener("pointercancel", () => { start = null; });
+  }
+}

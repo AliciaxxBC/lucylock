@@ -1,0 +1,11 @@
+export const APP_NAME = "Lucy Lock";
+export const APP_VERSION = "0.2.0";
+export const STORAGE_KEY = "lucy-lock.state.v1";
+export const STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
+export const WATCHDOG_INTERVAL_MS = 2_000;
+export const WATCHDOG_WINDOW_MS = 60_000;
+export const WATCHDOG_MAX_REPAIRS = 3;
+export const WATCHDOG_COOLDOWN_MS = 30_000;
+export const HANDOFF_DEFAULT_TTL_MS = 5 * 60_000;
+export const HANDOFF_MAX_TTL_MS = 24 * 60 * 60_000;
+export const AUDIT_MAX_EVENTS = 300;
