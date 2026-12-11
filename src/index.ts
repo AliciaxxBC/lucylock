@@ -3,44 +3,92 @@ import { sha256Hex } from "./core/integrity.js";
 import { FeatureRegistry } from "./features/FeatureRegistry.js";
 import { PadlockFeature } from "./features/padlock/index.js";
 import { BondageClubAdapter } from "./platform/BondageClubAdapter.js";
+import { LockIntegration } from "./platform/LockIntegration.js";
 import { RuntimeManager } from "./runtime/RuntimeManager.js";
 import { TamperMonitor } from "./runtime/TamperMonitor.js";
 import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v1");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.0");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 async function boot(): Promise<void> {
   const guarded = window as unknown as GuardedWindow;
   if (guarded[GUARD]) return;
   guarded[GUARD] = true;
+
+  const adapter = new BondageClubAdapter();
+  try {
+    // Do not select the storage backend until BC has created Player.ExtensionSettings.
+    await adapter.waitForPlayer();
+  } catch (error) {
+    console.error(`[${APP_NAME}] Player data did not become ready; Lucy Lock was not started.`, error);
+    return;
+  }
+
   const storage = new StorageManager(preferredStorage());
   const initial = storage.load();
   storage.save(initial);
+
   const runtime = new RuntimeManager();
-  const adapter = new BondageClubAdapter();
   let monitor: TamperMonitor | null = null;
-  let lastTamperDetail = "Persistent state mismatch.";
-  const feature = new PadlockFeature(initial, (state) => storage.save(state), async () => { await monitor?.refreshBaseline(); });
+  const feature = new PadlockFeature(
+    initial,
+    state => storage.save(state),
+    async () => { await monitor?.refreshBaseline(); }
+  );
+  const integration = new LockIntegration(feature, adapter);
   const features = new FeatureRegistry();
-  features.register({ id: "padlock-core", name: "Padlock Engine", description: "Lock registry, explicit permissions, single-key handoffs and audit history.", start: () => () => undefined });
+
+  // Feature modules register their own lifecycle entry points. Future add-ons
+  // can be added without editing the runtime manager itself.
+  features.register({
+    id: "padlock-core",
+    name: "Padlock Engine",
+    description: "Lock registry, strict permissions, accepted handoffs and audit history.",
+    start: () => () => undefined
+  });
+
   monitor = new TamperMonitor({
     readFingerprint: async () => sha256Hex(storage.readRaw() ?? "<empty-storage>"),
-    repairFromTrustedSnapshot: () => feature.restoreLastKnownGood(Date.now(), lastTamperDetail),
-    onTamper: (event) => { lastTamperDetail = `Expected ${event.expected.slice(0, 48)}; observed ${event.observed.slice(0, 48)}.`; console.warn(`[${APP_NAME}] Persistent-state mismatch detected.`, event); },
-    intervalMs: initial.settings.watchdogIntervalMs, maxRepairsPerWindow: initial.settings.maxRepairsPerWindow,
-    repairWindowMs: initial.settings.repairWindowMs, cooldownMs: initial.settings.cooldownMs
+    repairFromTrustedSnapshot: () => feature.restoreLastKnownGood(),
+    onTamper: event => {
+      console.warn(`[${APP_NAME}] Persistent-state mismatch detected.`, {
+        repairAttempt: event.repairAttempt,
+        detectedAt: event.detectedAt
+      });
+    },
+    intervalMs: initial.settings.watchdogIntervalMs,
+    maxRepairsPerWindow: initial.settings.maxRepairsPerWindow,
+    repairWindowMs: initial.settings.repairWindowMs,
+    cooldownMs: initial.settings.cooldownMs
   });
-  for (const item of features.list()) runtime.register(item.id, item.start);
-  runtime.register("tamper-watchdog", () => monitor!.start());
-  new LucyLockPanel(feature, runtime, adapter).mount();
-  try { await runtime.startAll(); console.info(`[${APP_NAME}] ${APP_VERSION} foundation ready. Game lock hooks are not installed yet.`); }
-  catch (error) { console.error(`[${APP_NAME}] One or more runtime services failed to start.`, error); }
+
+  for (const registeredFeature of features.list()) {
+    runtime.register(registeredFeature.id, registeredFeature.start);
+  }
+  runtime.register("game-integration", () => integration.start());
+  if (initial.settings.watchdogEnabled) {
+    runtime.register("storage-integrity-watchdog", () => monitor!.start());
+  }
+
+  const panel = new LucyLockPanel(feature, runtime, adapter, integration);
+  panel.mount();
+
+  try {
+    await runtime.startAll();
+    console.info(`[${APP_NAME}] ${APP_VERSION} live integration is ready.`);
+  } catch (error) {
+    console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
+  }
+
   window.addEventListener("pagehide", () => { void runtime.stopAll(); }, { once: true });
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void boot(); }, { once: true });
-  else void boot();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { void boot(); }, { once: true });
+  } else {
+    void boot();
+  }
 }

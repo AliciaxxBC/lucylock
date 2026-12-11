@@ -1,5 +1,5 @@
 export const APP_NAME = "Lucy Lock";
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 export const STORAGE_KEY = "lucy-lock.state.v1";
 export const STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
 export const WATCHDOG_INTERVAL_MS = 2_000;

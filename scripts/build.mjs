@@ -1,7 +1,19 @@
-import { execFileSync } from "node:child_process";
+import { build } from "esbuild";
 import { rm, mkdir } from "node:fs/promises";
 
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
-execFileSync(process.platform === "win32" ? "tsc.cmd" : "tsc", ["--project", "tsconfig.build.json"], { stdio: "inherit" });
-console.log("Lucy Lock ES module build written to dist/");
+
+await build({
+  entryPoints: ["src/index.ts"],
+  outfile: "dist/bundle.js",
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: ["es2022"],
+  sourcemap: true,
+  legalComments: "none",
+  logLevel: "info"
+});
+
+console.log("Lucy Lock browser bundle written to dist/bundle.js");

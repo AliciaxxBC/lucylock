@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lucy Lock
 // @namespace    https://github.com/AliciaxxBC/lucylock
-// @version      0.1.0
-// @description  Lucy Lock modular local-first locking foundation for Bondage Club.
+// @version      0.2.0
+// @description  Lucy Lock - modular single-keyholder locking for Bondage Club.
 // @author       AliciaxxBC
 // @match        https://www.bondageprojects.elementfx.com/R*/*
 // @match        https://bondageprojects.elementfx.com/R*/*
@@ -19,17 +19,16 @@
 
 (() => {
   "use strict";
-  const BUILD_URL = "https://aliciaxxbc.github.io/lucylock/dist/index.js";
-  const GUARD = Symbol.for("lucy-lock.loader.0.1.0");
+  const BUILD_URL = "https://aliciaxxbc.github.io/lucylock/dist/bundle.js";
+  const GUARD = Symbol.for("lucy-lock.loader.0.2.0");
   if (window[GUARD]) return;
   window[GUARD] = true;
 
   const load = (attempt = 1) => {
     const script = document.createElement("script");
-    script.type = "module";
     script.src = `${BUILD_URL}?v=${Date.now()}`;
     script.crossOrigin = "anonymous";
-    script.dataset.lucyLock = "0.1.0";
+    script.dataset.lucyLock = "0.2.0";
     script.onerror = () => {
       script.remove();
       if (attempt < 4) window.setTimeout(() => load(attempt + 1), attempt * 2500);

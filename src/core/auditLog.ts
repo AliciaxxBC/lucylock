@@ -2,13 +2,27 @@ import { AUDIT_MAX_EVENTS } from "../config.js";
 import { sha256Hex, stableStringify } from "./integrity.js";
 import type { AuditEvent, AuditKind, LucyState, MemberNumber } from "./types.js";
 
-export interface AuditInput { kind: AuditKind; actor?: MemberNumber | null; target?: MemberNumber | null; lockId?: string | null; detail?: string; at?: number; }
+export interface AuditInput {
+  kind: AuditKind;
+  actor?: MemberNumber | null;
+  target?: MemberNumber | null;
+  lockId?: string | null;
+  detail?: string;
+  at?: number;
+}
 
 export async function appendAudit(state: LucyState, input: AuditInput): Promise<LucyState> {
   const previousHash = state.audit.at(-1)?.hash ?? state.auditAnchor;
-  const core = { id: globalThis.crypto.randomUUID(), at: input.at ?? Date.now(), kind: input.kind,
-    actor: input.actor ?? null, target: input.target ?? null, lockId: input.lockId ?? null,
-    detail: (input.detail ?? "").slice(0, 240), previousHash };
+  const core = {
+    id: globalThis.crypto.randomUUID(),
+    at: input.at ?? Date.now(),
+    kind: input.kind,
+    actor: input.actor ?? null,
+    target: input.target ?? null,
+    lockId: input.lockId ?? null,
+    detail: (input.detail ?? "").slice(0, 240),
+    previousHash
+  };
   const event: AuditEvent = { ...core, hash: await sha256Hex(stableStringify(core)) };
   const audit = [...state.audit, event];
   let auditAnchor = state.auditAnchor;

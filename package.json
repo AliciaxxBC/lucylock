@@ -1,9 +1,9 @@
 {
   "name": "lucy-lock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A modular, local-first locking foundation for Bondage Club.",
+  "description": "A modular local-first locking mod for Bondage Club.",
   "homepage": "https://github.com/AliciaxxBC/lucylock",
   "repository": {
     "type": "git",
@@ -16,7 +16,11 @@
     "build": "node ./scripts/build.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
+  "dependencies": {
+    "bondage-club-mod-sdk": "^1.2.0"
+  },
   "devDependencies": {
+    "esbuild": "^0.28.1",
     "typescript": "^5.8.3"
   }
 }

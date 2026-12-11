@@ -14,6 +14,7 @@ test('wearer and BC owner receive no unlock exception', () => {
   assert.equal(canPerform('unlock', { ...context, actorMemberNumber: 100 }), false);
   assert.equal(canPerform('unlock', { ...context, actorMemberNumber: 300 }), false);
   assert.equal(canPerform('unlock', { ...context, actorMemberNumber: 300, soleKeyholder: 300 }), false);
+  assert.equal(canPerform('manage', { ...context, actorMemberNumber: 300, managers: [300] }), false);
   assert.throws(() => assertValidKeyholder(300, 100, 300), /cannot be assigned/);
 });
 

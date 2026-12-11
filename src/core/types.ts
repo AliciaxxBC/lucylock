@@ -10,6 +10,15 @@ export interface PendingHandoff {
   expiresAt: number;
 }
 
+export interface SavedItemSnapshot {
+  name: string;
+  group: string;
+  color: unknown;
+  craft: unknown;
+  /** Result of ItemPropertiesCompress before Lucy Lock applies its padlock. */
+  property: Record<string, unknown>;
+}
+
 export interface LockRecord {
   id: string;
   wearerMemberNumber: MemberNumber;
@@ -25,12 +34,25 @@ export interface LockRecord {
   updatedAt: number;
   pendingHandoff: PendingHandoff | null;
   expectedFingerprint: string | null;
+  /** Original item data, retained so the wearer can restore a removed/swapped item. */
+  itemSnapshot: SavedItemSnapshot | null;
 }
 
 export type AuditKind =
-  | "lock_drafted" | "lock_activated" | "handoff_proposed" | "handoff_accepted"
-  | "handoff_cancelled" | "manager_added" | "manager_removed" | "unlock_denied"
-  | "lock_released" | "tamper_detected" | "tamper_repair" | "runtime_warning";
+  | "lock_drafted"
+  | "lock_draft_discarded"
+  | "lock_activated"
+  | "handoff_proposed"
+  | "handoff_accepted"
+  | "handoff_cancelled"
+  | "manager_added"
+  | "manager_removed"
+  | "unlock_denied"
+  | "lock_released"
+  | "safeword_release"
+  | "tamper_detected"
+  | "tamper_repair"
+  | "runtime_warning";
 
 export interface AuditEvent {
   id: string;
@@ -77,4 +99,5 @@ export interface CreateLockInput {
   appliedBy: MemberNumber;
   soleKeyholder: MemberNumber;
   managers?: readonly MemberNumber[];
+  itemSnapshot?: SavedItemSnapshot | null;
 }

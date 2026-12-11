@@ -7,7 +7,9 @@ function canonical(value: unknown): string {
   return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
 }
 
-export function stableStringify(value: unknown): string { return canonical(value); }
+export function stableStringify(value: unknown): string {
+  return canonical(value);
+}
 
 export async function sha256Hex(value: string, provider: DigestProvider = globalThis.crypto): Promise<string> {
   if (!provider?.subtle) throw new Error("Web Crypto SHA-256 is unavailable.");
@@ -16,10 +18,15 @@ export async function sha256Hex(value: string, provider: DigestProvider = global
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export interface IntegritySeal { revision: number; hash: string; }
+export interface IntegritySeal {
+  revision: number;
+  hash: string;
+}
+
 export async function sealSnapshot(value: unknown, revision: number): Promise<IntegritySeal> {
   return { revision, hash: await sha256Hex(stableStringify(value)) };
 }
+
 export async function verifySnapshot(value: unknown, seal: IntegritySeal): Promise<boolean> {
   if (!seal || !Number.isSafeInteger(seal.revision) || typeof seal.hash !== "string") return false;
   return (await sha256Hex(stableStringify(value))) === seal.hash;
