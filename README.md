@@ -53,9 +53,15 @@ npm run check
 
 `npm run check` runs TypeScript validation, the automated test suite and the browser IIFE bundle build. The generated userscript payload is `dist/bundle.js`.
 
-## Installation status
+## Installation
 
-The implementation is being reviewed on the `foundation/0.1.0` branch in [draft PR #1](https://github.com/AliciaxxBC/lucylock/pull/1). The public userscript loader points to GitHub Pages on `main`; the live loader will update only after the reviewed branch is merged and the Pages deployment succeeds. Do not install an unreviewed development bundle as though it has been manually verified in-game.
+The development userscript is `lucy-lock.user.js`. Install it in Violentmonkey or Tampermonkey from the raw file on the `foundation/0.1.0` branch:
+
+`https://raw.githubusercontent.com/AliciaxxBC/lucylock/foundation/0.1.0/lucy-lock.user.js`
+
+The loader fetches `dist/bundle.js` from that same branch. GitHub Actions publishes the browser bundle only after dependency installation, TypeScript validation, the automated tests and the browser build all succeed. The loader requests the current bundle when a matching Bondage Club page opens, so a successful development build is picked up without reinstalling the userscript.
+
+This is a development loader, not a production release. The mod has not yet been manually verified in a live Bondage Club session; do not treat a successful automated build as proof of in-game correctness. The production loader should be switched to `main` only after review, live testing and a successful production deployment.
 
 ## Reference and attribution
 

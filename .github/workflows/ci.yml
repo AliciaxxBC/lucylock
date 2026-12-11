@@ -3,8 +3,13 @@ name: Lucy Lock checks
 on:
   push:
     branches: [main, "dev/**", "foundation/**"]
+    paths-ignore:
+      - "dist/**"
   pull_request:
     branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   check:
@@ -16,3 +21,16 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run check
+      - name: Publish tested development bundle
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/bundle.js dist/bundle.js.map
+          if git diff --cached --quiet; then
+            echo "The tested bundle is already current."
+            exit 0
+          fi
+          git commit -m "Publish tested Lucy Lock development bundle [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
