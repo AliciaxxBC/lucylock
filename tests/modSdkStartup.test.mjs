@@ -67,14 +67,12 @@ test('login readiness follows Divine and does not expire while the player is sti
 
 
 test('self padlock selection is not blocked by Divine-external CanInteract gating', async () => {
+  const remoteStart = integration.indexOf('private canRequestRemoteLock(target: any)');
   const localStart = integration.indexOf('private canSelectLocalLock(target: any)');
-  const remoteStart = integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)');
-  const remoteEnd = integration.indexOf('private canSelectLocalLock(target: any)');
-  assert.ok(localStart >= 0 && remoteStart > 0 && localStart > remoteStart);
+  const localEnd = integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart);
+  assert.ok(remoteStart >= 0 && localStart > remoteStart && localEnd > localStart);
   const remoteEligibility = integration.slice(remoteStart, localStart);
-  const localEligibility = integration.slice(localStart, integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart) > localStart
-    ? integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart)
-    : integration.indexOf('private installHooks()', localStart));
+  const localEligibility = integration.slice(localStart, localEnd);
   assert.match(remoteEligibility, /playerCanInteract\(\)/);
   assert.doesNotMatch(localEligibility, /playerCanInteract\(\)|CanInteract/);
 });
