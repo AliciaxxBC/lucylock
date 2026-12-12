@@ -15,8 +15,13 @@ test('Extensions registration waits for the BC API and runs before slow lock int
   assert.match(source, /PreferenceRegisterExtensionSetting was not available/);
 });
 
-test('the floating panel is only used when native Extensions registration failed', () => {
-  const fallback = source.indexOf('if (!extensionMenuRegistered)');
-  assert.ok(fallback >= 0);
-  assert.match(source.slice(fallback), /panel\.mount\(\)/);
+test('a visible status badge remains after startup and expands from Extensions settings', async () => {
+  const panel = await readFile(new URL('../src/ui/panel.ts', import.meta.url), 'utf8');
+  const menu = await readFile(new URL('../src/ui/settingsMenu.ts', import.meta.url), 'utf8');
+  assert.match(source, /panel\.mount\(!extensionMenuRegistered\)/);
+  assert.match(panel, /mount\(expanded = true\)/);
+  assert.match(panel, /classList\.contains\("min"\)/);
+  assert.match(panel, /windowElement\.classList\.remove\("min"\)/);
+  assert.match(menu, /load: \(\) => panel\.mount\(true\)/);
+  assert.match(menu, /unload: \(\) => panel\.minimize\(\)/);
 });
