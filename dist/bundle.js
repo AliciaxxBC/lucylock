@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.4";
+  var APP_VERSION = "0.2.5";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -685,7 +685,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     isAvailable() {
       return !!this.game.Player && Number.isSafeInteger(this.game.Player.MemberNumber);
     }
-    async waitForPlayer(timeoutMs = 6e4) {
+    async waitForPlayer(timeoutMs = Number.POSITIVE_INFINITY) {
       const started = Date.now();
       while (Date.now() - started < timeoutMs) {
         if (this.isAvailable() && this.game.Player.ExtensionSettings && this.game.LZString) return;
@@ -1274,6 +1274,13 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/platform/ModHooks.ts
   var import_bondage_club_mod_sdk = __toESM(require_bcmodsdk(), 1);
+  function resolveSdk(imported) {
+    const candidate = imported;
+    if (typeof candidate?.registerMod === "function") return candidate;
+    if (typeof candidate?.default?.registerMod === "function") return candidate.default;
+    throw new Error("bondage-club-mod-sdk could not be loaded");
+  }
+  var bcModSdk = resolveSdk(import_bondage_club_mod_sdk.default);
   var HookPriority = Object.freeze({
     OBSERVE: 0,
     ADD_BEHAVIOR: 1,
@@ -1284,12 +1291,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var modApi = null;
   function registerLucyMod() {
     if (modApi) return;
-    modApi = import_bondage_club_mod_sdk.default.registerMod({
-      name: "LucyLock",
+    modApi = bcModSdk.registerMod({
+      name: "Lucy Lock",
       fullName: "Lucy Lock",
       version: APP_VERSION,
       repository: "https://github.com/AliciaxxBC/lucylock"
-    }, { allowReplace: true });
+    });
   }
   function hookGameFunction(name, priority, callback) {
     if (!modApi) throw new Error("Lucy Lock must register with the Bondage Club Mod SDK before installing hooks.");
@@ -1319,6 +1326,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
   // src/platform/LucyAsset.ts
   var iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc4df"/><stop offset="1" stop-color="#c23e83"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#fff0f7"/><stop offset="1" stop-color="#e879b1"/></linearGradient></defs><path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(#m)" stroke-width="12" stroke-linecap="round"/><rect x="19" y="49" width="90" height="68" rx="17" fill="url(#r)" stroke="#7c2756" stroke-width="4"/><path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="#672044"/><circle cx="64" cy="82" r="4" fill="#ffeaf4"/></svg>`;
   var LUCY_PADLOCK_IMAGE = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
+  function applyLucyPadlockDescription() {
+    const game = globalThis;
+    const asset = game.AssetGet?.("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
+    try {
+      if (asset) asset.Description = APP_NAME;
+    } catch (error) {
+      console.warn("[Lucy Lock] Could not set the custom padlock display name.", error);
+    }
+  }
   async function registerLucyPadlockAsset(timeoutMs = 6e4) {
     const game = globalThis;
     const started = Date.now();
@@ -1333,7 +1349,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (!group || !groupDefinition || typeof game.AssetAdd !== "function" || !game.AssetFemale3DCGExtended || typeof game.AssetGet !== "function" || typeof game.InventoryAdd !== "function") {
       throw new Error("The Bondage Club ItemMisc asset system did not become ready; Lucy Lock was not registered.");
     }
-    if (!game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET)) {
+    let asset = game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
+    if (!asset) {
       game.AssetAdd(group, {
         Name: LUCY_PADLOCK_ASSET,
         Effect: [],
@@ -1345,9 +1362,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
         RemoveTime: 1e3,
         DynamicDescription: () => APP_NAME
       }, game.AssetFemale3DCGExtended, groupDefinition);
+      asset = game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
     }
+    if (!asset) {
+      throw new Error("Bondage Club did not register the LucyLock ItemMisc asset after AssetAdd.");
+    }
+    applyLucyPadlockDescription();
+    hookGameFunctionIfAvailable("AssetBuildDescription", HookPriority.OBSERVE, (args, next) => {
+      const result = next(args);
+      applyLucyPadlockDescription();
+      return result;
+    });
     game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
     installAssetDisplayHooks();
+    console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
   }
   function installAssetDisplayHooks() {
     hookGameFunctionIfAvailable("ElementButton.CreateForAsset", HookPriority.OBSERVE, (args, next) => {
@@ -1365,6 +1393,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     hookGameFunctionIfAvailable("DrawPreviewIcons", HookPriority.ADD_BEHAVIOR, (args, next) => {
       if (Array.isArray(args[0])) args[0] = args[0].map((icon) => typeof icon === "string" ? icon : icon?.name).filter(Boolean);
       return next(args);
+    });
+    hookGameFunctionIfAvailable("ElementButton._ParseIcons", HookPriority.ADD_BEHAVIOR, (args, next) => {
+      const result = next(args);
+      if (!result) return result;
+      for (const img of result.iconGrid?.querySelectorAll(`img[data-name="${LUCY_PADLOCK_ASSET}"]`) ?? []) {
+        if (img instanceof HTMLImageElement && img.src !== LUCY_PADLOCK_IMAGE) img.src = LUCY_PADLOCK_IMAGE;
+      }
+      const tooltipEntry = result.tooltip?.[1]?.querySelector(`[id$="-icon-li-${LUCY_PADLOCK_ASSET}"]`);
+      if (tooltipEntry instanceof HTMLElement) {
+        tooltipEntry.style.backgroundImage = `url("${LUCY_PADLOCK_IMAGE}")`;
+        tooltipEntry.textContent = APP_NAME;
+      }
+      return result;
     });
   }
 
@@ -1423,35 +1464,36 @@ One of mods you are using is using an old version of SDK. It will work for now b
     async start() {
       if (this.started) return () => this.stop();
       await this.adapter.waitForPlayer();
-      const game = globalThis;
-      for (const [name, value] of [
-        ["InventoryLock", game.InventoryLock],
-        ["InventoryUnlock", game.InventoryUnlock],
-        ["InventoryGet", game.InventoryGet],
-        ["InventoryAdd", game.InventoryAdd],
-        ["AssetAdd", game.AssetAdd],
-        ["AssetGroupGet", game.AssetGroupGet],
-        ["ItemPropertiesCompress", game.ItemPropertiesCompress],
-        ["ItemPropertiesDecompress", game.ItemPropertiesDecompress],
-        ["ValidationSanitizeLock", game.ValidationSanitizeLock],
-        ["ValidationSanitizeProperties", game.ValidationSanitizeProperties],
-        ["InventoryIsPermissionBlocked", game.InventoryIsPermissionBlocked],
-        ["ServerBundledItemToAppearanceItem", game.ServerBundledItemToAppearanceItem],
-        ["ChatRoomRegisterMessageHandler", game.ChatRoomRegisterMessageHandler],
-        ["ChatRoomSync", game.ChatRoomSync],
-        ["ServerSend", game.ServerSend],
-        ["CommandExecute", game.CommandExecute],
-        ["ChatRoomSafewordRevert", game.ChatRoomSafewordRevert],
-        ["ChatRoomSafewordRelease", game.ChatRoomSafewordRelease]
-      ]) {
-        if (typeof value !== "function") throw new Error(`Bondage Club API ${name} is unavailable.`);
-      }
-      if (typeof game.InventoryRemoveItems !== "function" && typeof game.InventoryRemove !== "function") {
-        throw new Error("Bondage Club item-removal APIs are unavailable; Lucy Lock cannot install its removal guard.");
-      }
       registerLucyMod();
       try {
         await registerLucyPadlockAsset();
+        console.info("[Lucy Lock] Native ItemMisc padlock asset registered.");
+        const game = globalThis;
+        for (const [name, value] of [
+          ["InventoryLock", game.InventoryLock],
+          ["InventoryUnlock", game.InventoryUnlock],
+          ["InventoryGet", game.InventoryGet],
+          ["InventoryAdd", game.InventoryAdd],
+          ["AssetAdd", game.AssetAdd],
+          ["AssetGroupGet", game.AssetGroupGet],
+          ["ItemPropertiesCompress", game.ItemPropertiesCompress],
+          ["ItemPropertiesDecompress", game.ItemPropertiesDecompress],
+          ["ValidationSanitizeLock", game.ValidationSanitizeLock],
+          ["ValidationSanitizeProperties", game.ValidationSanitizeProperties],
+          ["InventoryIsPermissionBlocked", game.InventoryIsPermissionBlocked],
+          ["ServerBundledItemToAppearanceItem", game.ServerBundledItemToAppearanceItem],
+          ["ChatRoomRegisterMessageHandler", game.ChatRoomRegisterMessageHandler],
+          ["ChatRoomSync", game.ChatRoomSync],
+          ["ServerSend", game.ServerSend],
+          ["CommandExecute", game.CommandExecute],
+          ["ChatRoomSafewordRevert", game.ChatRoomSafewordRevert],
+          ["ChatRoomSafewordRelease", game.ChatRoomSafewordRelease]
+        ]) {
+          if (typeof value !== "function") throw new Error(`Bondage Club API ${name} is unavailable.`);
+        }
+        if (typeof game.InventoryRemoveItems !== "function" && typeof game.InventoryRemove !== "function") {
+          throw new Error("Bondage Club item-removal APIs are unavailable; Lucy Lock cannot install its removal guard.");
+        }
         this.installHooks();
         this.network.start();
         this.installNetworkHandlers();
@@ -1477,6 +1519,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
         return () => this.stop();
       } catch (error) {
         this.stop();
+        try {
+          registerLucyMod();
+        } catch (registrationError) {
+          console.error("[Lucy Lock] Could not retain the Installed Mods entry after integration startup failed.", registrationError);
+        }
         throw error;
       }
     }
@@ -1828,6 +1875,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
           if (target?.IsPlayer?.()) return !this.pendingApply;
           return !this.canRequestRemoteLock(target);
         }
+        return next(args);
+      });
+      hookGameFunctionIfAvailable("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
+        const [target, item] = args;
+        if (item?.Asset?.Name === LUCY_PADLOCK_ASSET && !this.canRequestRemoteLock(target)) return;
+        return next(args);
+      });
+      hookGameFunctionIfAvailable("InventoryTogglePermission", HookPriority.ADD_BEHAVIOR, (args, next) => {
+        if (args[0]?.Asset?.Name === LUCY_PADLOCK_ASSET) return void 0;
         return next(args);
       });
       hookGameFunction("DialogCanUnlock", HookPriority.OVERRIDE_BEHAVIOR, (args, next) => {
@@ -2491,11 +2547,12 @@ One of mods you are using is using an old version of SDK. It will work for now b
       for (const name of this.services.keys()) {
         try {
           await this.start(name);
-        } catch {
-          failures.push(name);
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          failures.push(`${name}: ${detail}`);
         }
       }
-      if (failures.length) throw new Error(`Runtime services failed to start: ${failures.join(", ")}`);
+      if (failures.length) throw new Error(`Runtime services failed to start: ${failures.join("; ")}`);
     }
     async stop(name) {
       const service = this.require(name);
@@ -3307,7 +3364,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
   }
 
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.4");
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.5");
   var PREFERENCE_API_WAIT_MS = 15e3;
   async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS) {
     const deadline = Date.now() + timeoutMs;
@@ -3321,6 +3378,12 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     const guarded = window;
     if (guarded[GUARD]) return;
     guarded[GUARD] = true;
+    try {
+      registerLucyMod();
+      console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.`);
+    } catch (error) {
+      console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
+    }
     const adapter = new BondageClubAdapter();
     try {
       await adapter.waitForPlayer();
