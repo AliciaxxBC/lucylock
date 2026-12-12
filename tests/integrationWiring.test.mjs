@@ -18,6 +18,6 @@ test('live integration wires the command guard and both official safeword guards
 
 test('safeword API preflight happens before installing the lock system', () => {
   const preflight = source.indexOf('["ChatRoomSafewordRevert", game.ChatRoomSafewordRevert]');
-  const registerMod = source.indexOf('registerLucyMod();');
-  assert.ok(preflight >= 0 && registerMod >= 0 && preflight < registerMod);
+  const installHooks = source.indexOf('this.installHooks();');
+  assert.ok(preflight >= 0 && installHooks >= 0 && preflight < installHooks);
 });
