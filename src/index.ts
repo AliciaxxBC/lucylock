@@ -13,6 +13,18 @@ import { registerSettingsMenu } from "./ui/settingsMenu.js";
 const GUARD = Symbol.for("lucy-lock.runtime.v0.2.3");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
+const PREFERENCE_API_WAIT_MS = 15_000;
+
+/** BC creates this registration API during preference bootstrap, which can lag DOMContentLoaded. */
+async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (typeof (globalThis as any).PreferenceRegisterExtensionSetting === "function") return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return typeof (globalThis as any).PreferenceRegisterExtensionSetting === "function";
+}
+
 async function boot(): Promise<void> {
   const guarded = window as unknown as GuardedWindow;
   if (guarded[GUARD]) return;
@@ -75,6 +87,22 @@ async function boot(): Promise<void> {
 
   const panel = new LucyLockPanel(feature, runtime, adapter, integration);
 
+  // Match Divine's startup order: register the Extensions entry as soon as BC
+  // is ready, before the asset/inventory integration performs its slower waits.
+  let extensionMenuRegistered = false;
+  if (await waitForPreferenceRegistrationApi()) {
+    try {
+      extensionMenuRegistered = registerSettingsMenu(panel);
+      if (extensionMenuRegistered) {
+        console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
+      }
+    } catch (error) {
+      console.error(`[${APP_NAME}] Bondage Club rejected the Extensions registration.`, error);
+    }
+  } else {
+    console.warn(`[${APP_NAME}] PreferenceRegisterExtensionSetting was not available after ${PREFERENCE_API_WAIT_MS}ms.`);
+  }
+
   try {
     await runtime.startAll();
     console.info(`[${APP_NAME}] ${APP_VERSION} live integration is ready.`);
@@ -82,11 +110,10 @@ async function boot(): Promise<void> {
     console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
   }
 
-  // Register Lucy in Bondage Club's Preferences > Extensions page. The panel
-  // is mounted only while its extension page is open; this avoids a duplicate
-  // floating dashboard appearing over normal gameplay.
-  if (!registerSettingsMenu(panel)) {
-    console.warn(`[${APP_NAME}] Extension preferences are unavailable; opening the fallback panel.`);
+  // Keep the floating panel as a fallback only when this BC client does not
+  // expose or accept the native Extensions registration.
+  if (!extensionMenuRegistered) {
+    console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the fallback panel.`);
     panel.mount();
   }
 
