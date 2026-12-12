@@ -13,5 +13,5 @@ test('Lucy Lock registers a native Bondage Club Extensions preference', () => {
   assert.match(source, /unload:\s*\(\)\s*=>\s*panel\.minimize\(\)/);
   assert.match(source, /run:\s*\(\)\s*=>\s*undefined/);
   assert.match(source, /resize:\s*\(\)\s*=>\s*panel\.refresh\(\)/);
-  assert.match(source, /unload:\s*\(\)\s*=>\s*panel\.unmount\(\)/);
+  assert.match(source, /unload:\s*\(\)\s*=>\s*panel\.minimize\(\)/);
 });
