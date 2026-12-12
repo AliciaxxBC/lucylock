@@ -36,12 +36,10 @@ export class LucyLockPanel {
   ) {
     // Listen for the native padlock picker even while the settings screen is closed.
     this.persistentDisconnects.push(this.integration.subscribeLocalLockSelection(group => {
-      this.openedFromExtensions = false;
       this.requestedGroup = group;
       this.page = "locks";
       this.mount();
       this.render();
-      this.toast("Lucy Lock selected. Choose the sole keyholder and apply the lock.");
     }));
   }
 
@@ -54,6 +52,11 @@ export class LucyLockPanel {
 
   /** The screen uses DOM controls; native canvas frame/click callbacks are intentionally no-ops. */
   run(): void {}
+
+  private updateExitLabel(): void {
+    const label = this.root?.querySelector<HTMLElement>(".exit-button span");
+    if (label) label.textContent = this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock";
+  }
 
   /** Close the screen and return to Bondage Club's Extensions list, as Divine does. */
   closeScreen(): void {
@@ -79,6 +82,7 @@ export class LucyLockPanel {
 
   mount(): void {
     if (this.host) {
+      this.updateExitLabel();
       this.render();
       return;
     }
@@ -103,7 +107,7 @@ export class LucyLockPanel {
         '<section class="workspace">' +
           '<header class="topbar"><div class="breadcrumb">Lucy Lock <span>/</span> <b id="page-name">Overview</b></div>' +
             '<div class="top-actions"><span class="version-tag">v' + APP_VERSION + '</span>' +
-            '<button class="btn secondary exit-button" data-action="exit" type="button">× <span>Back to Extensions</span></button></div>' +
+            '<button class="btn secondary exit-button" data-action="exit" type="button">× <span>${this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock"}</span></button></div>' +
           '</header>' +
           '<main class="content" id="content"></main>' +
           '<footer class="workspace-footer">ONE KEYHOLDER · NO OWNER UNLOCK EXCEPTION · LOCAL CLIENT ENFORCEMENT</footer>' +
