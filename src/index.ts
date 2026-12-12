@@ -10,14 +10,13 @@ import { TamperMonitor } from "./runtime/TamperMonitor.js";
 import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 import { registerSettingsMenu } from "./ui/settingsMenu.js";
-import { showStartupNotice } from "./ui/startupNotice.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.8");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.9");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 type LucyRuntimeStatus = {
   version: string;
-  state: "loading" | "starting" | "working" | "warning" | "error";
+  state: "loading" | "ready" | "warning" | "error";
   message: string;
   open?: () => void;
 };
@@ -27,18 +26,16 @@ function publishStatus(
   message: string,
   panel?: LucyLockPanel
 ): void {
-  const status: LucyRuntimeStatus = {
+  (window as any).LucyLockStatus = {
     version: APP_VERSION,
     state,
     message,
-    ...(panel ? { open: () => panel.mount(true) } : {})
-  };
-  (window as any).LucyLockStatus = status;
-  showStartupNotice(state, message, panel ? () => panel.mount(true) : undefined);
+    ...(panel ? { open: () => panel.openFromExtensions() } : {})
+  } satisfies LucyRuntimeStatus;
 
+  // Successful startup is silent; only failures and warnings are logged.
   if (state === "error") console.error("[" + APP_NAME + "] " + message);
   else if (state === "warning") console.warn("[" + APP_NAME + "] " + message);
-  else console.info("[" + APP_NAME + "] " + message);
 }
 
 /** Follow Divine's login sequence: wait for BC's login promise, then player settings. */
@@ -55,7 +52,7 @@ async function waitForLoggedInPlayer(adapter: BondageClubAdapter): Promise<void>
   await adapter.waitForPlayer();
 }
 
-/** Wait for BC's preference bootstrap without blocking the lock engine or its status UI. */
+/** Wait for BC's preference bootstrap without blocking the lock engine. */
 async function waitForPreferenceRegistrationApi(): Promise<void> {
   while (typeof (globalThis as any).PreferenceRegisterExtensionSetting !== "function") {
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -66,24 +63,23 @@ async function boot(): Promise<void> {
   const guarded = window as unknown as GuardedWindow;
   if (guarded[GUARD]) return;
   guarded[GUARD] = true;
-
-  // This confirms that the runtime file executed; it does not claim the engine is ready yet.
-  publishStatus("loading", "The Lucy Lock runtime loaded. Waiting for Bondage Club player data and login.");
+  (window as any).LucyLockStatus = {
+    version: APP_VERSION,
+    state: "loading",
+    message: "Waiting for Bondage Club login."
+  } satisfies LucyRuntimeStatus;
 
   try {
     try {
       // Divine registers with the shared BC Mod SDK before waiting for login.
       registerLucyMod();
-      console.info("[" + APP_NAME + "] Registered with the Bondage Club Mod SDK.");
     } catch (error) {
-      // Do not hide startup. The integration retries registration after login
-      // and the final notice exposes the actual failure if it persists.
-      console.error("[" + APP_NAME + "] Early Mod SDK registration failed; will retry after login.", error);
+      // Integration retries registration after login; keep the reason visible in console.
+      console.warn("[" + APP_NAME + "] Early Mod SDK registration failed; will retry after login.", error);
     }
 
     const adapter = new BondageClubAdapter();
     await waitForLoggedInPlayer(adapter);
-    publishStatus("starting", "Bondage Club player data is ready. Initialising Lucy Lock's native padlock and game hooks.");
 
     const storage = new StorageManager(preferredStorage());
     const initial = storage.load();
@@ -129,8 +125,10 @@ async function boot(): Promise<void> {
       runtime.register("storage-integrity-watchdog", () => monitor!.start());
     }
 
+    // The full-screen UI is mounted only when the user opens Extensions or
+    // selects Lucy Lock from Bondage Club's native padlock picker. There is
+    // no permanent minimized/floating badge.
     const panel = new LucyLockPanel(feature, runtime, adapter, integration);
-    panel.mount(false);
 
     let preferencesRegistered = false;
     let preferenceError: string | null = null;
@@ -140,42 +138,30 @@ async function boot(): Promise<void> {
           throw new Error("PreferenceRegisterExtensionSetting was available but Lucy Lock was not registered.");
         }
         preferencesRegistered = true;
-        console.info("[" + APP_NAME + "] Registered in Bondage Club Preferences > Extensions.");
         if (integration.isReady()) {
-          publishStatus(
-            "working",
-            "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
-            panel
-          );
+          publishStatus("ready", "Lucy Lock and its native Extensions screen are registered.", panel);
         }
       })
       .catch(error => {
         preferenceError = error instanceof Error ? error.message : String(error);
-        console.error("[" + APP_NAME + "] Could not register the Preferences > Extensions entry.", error);
-        if (integration.isReady()) {
-          publishStatus("warning", "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError, panel);
-        }
+        publishStatus("warning", "Preferences > Extensions registration failed: " + preferenceError, panel);
       });
 
     window.addEventListener("pagehide", () => {
-      panel.unmount();
+      panel.dispose();
       void runtime.stopAll();
     }, { once: true });
 
     try {
       await runtime.startAll();
       if (integration.isReady() && preferencesRegistered) {
-        publishStatus(
-          "working",
-          "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
-          panel
-        );
+        publishStatus("ready", "Lucy Lock is ready.", panel);
       } else if (integration.isReady()) {
         publishStatus(
           "warning",
           preferenceError
-            ? "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError
-            : "The lock engine is active, but Bondage Club's Preferences > Extensions registration API has not appeared yet.",
+            ? "The lock engine is active, but Extensions registration failed: " + preferenceError
+            : "The lock engine is active; Bondage Club's Extensions registration API has not appeared yet.",
           panel
         );
       } else {
@@ -183,21 +169,18 @@ async function boot(): Promise<void> {
           .map(item => item.name + ": " + (item.error ?? "unknown error")).join("; ");
         publishStatus("error", failed || "Lucy Lock did not finish starting its Bondage Club integration.", panel);
       }
-      console.info("[" + APP_NAME + "] " + APP_VERSION + " startup services finished.");
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       const failures = runtime.status().filter(item => item.status === "failed")
         .map(item => item.name + ": " + (item.error ?? "unknown error")).join("; ");
       publishStatus("error", failures || detail, panel);
-      console.error("[" + APP_NAME + "] Startup finished with one or more failed services.", error);
     }
 
-    // Preference registration intentionally does not block the rest of startup.
+    // Registration intentionally does not block the rest of startup.
     void preferenceRegistration;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     publishStatus("error", "Lucy Lock boot failed: " + detail);
-    console.error("[" + APP_NAME + "] Boot failed.", error);
   }
 }
 
