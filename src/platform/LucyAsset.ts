@@ -1,12 +1,12 @@
 import { APP_NAME } from "../config.js";
+import lucyLockImage from "../../assets/lucy-lock.svg";
 import { hookGameFunctionIfAvailable, HookPriority } from "./ModHooks.js";
 import { isLucyItem, markLucyItem, unmarkLucyItem } from "./LucyItemMarker.js";
 import { BC_BASE_LOCK, LUCY_PADLOCK_ASSET } from "./LucyLockConstants.js";
 export { isLucyItem, markLucyItem, unmarkLucyItem } from "./LucyItemMarker.js";
 export { BC_BASE_LOCK, LUCY_PADLOCK_ASSET } from "./LucyLockConstants.js";
 
-const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc4df"/><stop offset="1" stop-color="#c23e83"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#fff0f7"/><stop offset="1" stop-color="#e879b1"/></linearGradient></defs><path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(#m)" stroke-width="12" stroke-linecap="round"/><rect x="19" y="49" width="90" height="68" rx="17" fill="url(#r)" stroke="#7c2756" stroke-width="4"/><path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="#672044"/><circle cx="64" cy="82" r="4" fill="#ffeaf4"/></svg>`;
-export const LUCY_PADLOCK_IMAGE = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
+export const LUCY_PADLOCK_IMAGE: string = lucyLockImage;
 
 function applyLucyPadlockDescription(): void {
   const game = globalThis as any;
@@ -28,11 +28,11 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
     groupDefinition = game.AssetFemale3DCG?.find?.((entry: any) => entry.Group === "ItemMisc") ?? null;
     if (group && groupDefinition && typeof game.AssetAdd === "function"
       && game.AssetFemale3DCGExtended && typeof game.AssetGet === "function"
-      && typeof game.InventoryAdd === "function") break;
+      ) break;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   if (!group || !groupDefinition || typeof game.AssetAdd !== "function" || !game.AssetFemale3DCGExtended
-    || typeof game.AssetGet !== "function" || typeof game.InventoryAdd !== "function") {
+    || typeof game.AssetGet !== "function") {
     throw new Error("The Bondage Club ItemMisc asset system did not become ready; Lucy Lock was not registered.");
   }
 
@@ -64,7 +64,6 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
     return result;
   });
 
-  game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
   installAssetDisplayHooks();
   console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
 }
