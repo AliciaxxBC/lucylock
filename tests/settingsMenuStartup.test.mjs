@@ -23,9 +23,9 @@ test('startup reports actual readiness and exposes a dismissible confirmation', 
   const menu = await readFile(new URL('../src/ui/settingsMenu.ts', import.meta.url), 'utf8');
 
   assert.match(source, /publishStatus\("loading"/);
-  assert.match(source, /publishStatus\("working"/);
+  assert.match(source, /publishStatus\(\s*"working"/);
   assert.match(source, /integration\.isReady\(\) && preferencesRegistered/);
-  assert.match(source, /publishStatus\("error"/);
+  assert.match(source, /publishStatus\(\s*"error"/);
   assert.match(source, /LucyLockStatus/);
   assert.match(notice, /Lucy Lock is working/);
   assert.match(notice, />Close</);
