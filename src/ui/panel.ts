@@ -198,29 +198,29 @@ export class LucyLockPanel {
       const active = locks.filter(record => record.status === "active").length;
       const failedServices = runtime.filter(item => item.status === "failed");
       const failureDetail = failedServices.map(item => item.name + ": " + (item.error ?? "unknown error")).join("; ");
-      content.innerHTML = \`
+      content.innerHTML = `
         <section class="page-intro">
           <div class="eyebrow">PERSONAL LOCKING</div>
           <h1 class="title">Your lock overview</h1>
           <p class="muted">Manage your Lucy Locks, sole keyholders, handoffs and access from one place.</p>
         </section>
         <div class="cards">
-          <div class="metric"><b>\${active}</b><small>Active locks on you</small></div>
-          <div class="metric"><b>\${remote.length}</b><small>Locks in this room</small></div>
-          <div class="metric"><b>\${this.feature.getState().audit.length}</b><small>Audit events</small></div>
+          <div class="metric"><b>${active}</b><small>Active locks on you</small></div>
+          <div class="metric"><b>${remote.length}</b><small>Locks in this room</small></div>
+          <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
         </div>
-        \${failedServices.length ? \`<div class="notice warn"><b>Some services could not start.</b><div>\${esc(failureDetail)}</div></div>\` : ""}
+        ${failedServices.length ? `<div class="notice warn"><b>Some services could not start.</b><div>${esc(failureDetail)}</div></div>` : ""}
         <div class="section">
           <h3>Current player</h3>
           <div class="info-card">
-            <div class="row"><span class="muted">Member number</span><span>\${member(me)}</span></div>
-            <div class="row"><span class="muted">Room</span><span>\${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
-            <div class="row"><span class="muted">ExtensionSettings</span><span>\${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
-            <div class="row"><span class="muted">Current owner</span><span>\${member(this.adapter.ownerMemberNumber())}</span></div>
+            <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
+            <div class="row"><span class="muted">Room</span><span>${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
+            <div class="row"><span class="muted">ExtensionSettings</span><span>${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
+            <div class="row"><span class="muted">Current owner</span><span>${member(this.adapter.ownerMemberNumber())}</span></div>
           </div>
         </div>
         <div class="notice"><b>Keyholder policy</b><br>The assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Managers can manage access but cannot unlock or transfer the sole key.</div>
-        <p class="muted">Lucy Lock is client-side protection. It can enforce normal game actions while the wearer's mod is running, but it is not server-authoritative.</p>\`;
+        <p class="muted">Lucy Lock is client-side protection. It can enforce normal game actions while the wearer's mod is running, but it is not server-authoritative.</p>`;
     } else if (this.page === "locks") {
       const available = this.adapter.listEquippedSlots().filter(slot => !slot.locked);
       content.innerHTML = `
