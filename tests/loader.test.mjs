@@ -7,6 +7,7 @@ const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.me
 
 test('main userscript installs on Bondage Club and updates from the main branch', () => {
   assert.ok(loader.includes('// @name         Lucy Lock'));
+  assert.ok(loader.includes('// @namespace    https://github.com/AliciaxxBC/lucylock'));
   assert.ok(loader.includes('// @version      0.2.8'));
 
   const expectedMatches = [
