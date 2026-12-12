@@ -387,7 +387,7 @@ export class LockIntegration {
       this.setStatus("Lucy Lock could not identify the selected item slot.");
       return;
     }
-    let item: any = typeof itemOrGroup === "string"
+    const item: any = typeof itemOrGroup === "string"
       ? (globalThis as any).InventoryGet?.(target, group)
       : itemOrGroup;
     if (!item?.Asset?.Name || item.Asset.Group?.Name !== group
@@ -458,7 +458,6 @@ export class LockIntegration {
       const [target, assetName] = args;
       if (assetName === LUCY_PADLOCK_ASSET) {
         if (target?.IsPlayer?.()) return !this.pendingApply;
-        if (!this.canRequestRemoteLock(target)) return true;
         // A private consent request replaces local remote-appearance edits.
         // The wearer still has to approve before the lock is applied.
         return !this.canRequestRemoteLock(target);
