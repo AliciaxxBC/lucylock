@@ -2233,17 +2233,55 @@ One of mods you are using is using an old version of SDK. It will work for now b
         this.setStatus(data.message);
       });
     }
+    markerRecord(target, group, item) {
+      const wearer = target?.MemberNumber;
+      const keyholder = item?.Property?.LockMemberNumber;
+      if (!validMember3(wearer) || !validMember3(keyholder) || keyholder === wearer || item?.Property?.LucyLock !== true || item?.Property?.LockedBy !== BC_BASE_LOCK || typeof item?.Asset?.Name !== "string") return null;
+      const owner = target?.IsPlayer?.() ? this.adapter.ownerMemberNumber() : target?.Ownership?.MemberNumber;
+      const appliedBy = validMember3(item.Property.LucyAppliedBy) ? item.Property.LucyAppliedBy : keyholder;
+      return {
+        id: `marker:${wearer}:${group}`,
+        wearerMemberNumber: wearer,
+        ownerMemberNumber: validMember3(owner) ? owner : null,
+        itemGroup: group,
+        itemName: item.Asset.Name,
+        appliedBy,
+        soleKeyholder: keyholder,
+        managers: [],
+        status: "active",
+        revision: 0,
+        pendingHandoff: null,
+        itemSnapshot: null
+      };
+    }
+    /** A BC-synced item marker remains enforceable even when both Lucy registries are missing. */
+    markerRecordsForCharacter(target) {
+      if (!target || !validMember3(target.MemberNumber)) return [];
+      const items = target.IsPlayer?.() ? this.adapter.listEquippedSlots().map((slot) => this.adapter.getSlot(slot.group)).filter(Boolean) : Array.isArray(target.Appearance) ? target.Appearance : [];
+      const records = [];
+      for (const item of items) {
+        const group = item?.Asset?.Group?.Name;
+        if (typeof group !== "string") continue;
+        const record = this.markerRecord(target, group, item);
+        if (record) records.push(record);
+      }
+      return records;
+    }
     recordsForCharacter(target) {
       if (!target) return [];
-      if (target.IsPlayer?.()) return this.feature.listLocks().filter((record) => record.status === "active" || record.status === "quarantined");
-      const member2 = target.MemberNumber;
-      return validMember3(member2) ? this.network.getRemoteLocks().filter((record) => record.wearerMemberNumber === member2) : [];
+      const registered2 = target.IsPlayer?.() ? this.feature.listLocks().filter((record) => record.status === "active" || record.status === "quarantined") : this.network.getRemoteLocks().filter((record) => record.wearerMemberNumber === target.MemberNumber);
+      const groups = new Set(registered2.map((record) => record.itemGroup));
+      return [
+        ...registered2,
+        ...this.markerRecordsForCharacter(target).filter((record) => !groups.has(record.itemGroup))
+      ];
     }
     recordFor(target, group) {
       if (!target || !group) return null;
-      if (target.IsPlayer?.()) return this.feature.listLocks().find((record) => record.itemGroup === group && (record.status === "active" || record.status === "quarantined")) ?? null;
-      const member2 = target.MemberNumber;
-      return validMember3(member2) ? this.network.getRemoteLock(member2, group) : null;
+      const registered2 = target.IsPlayer?.() ? this.feature.listLocks().find((record) => record.itemGroup === group && (record.status === "active" || record.status === "quarantined")) : validMember3(target.MemberNumber) ? this.network.getRemoteLock(target.MemberNumber, group) : null;
+      if (registered2) return registered2;
+      const item = target.IsPlayer?.() ? this.adapter.getSlot(group) : Array.isArray(target.Appearance) ? target.Appearance.find((entry) => entry?.Asset?.Group?.Name === group) : globalThis.InventoryGet?.(target, group);
+      return this.markerRecord(target, group, item);
     }
     canUnlockAsCurrentPlayer(target, record) {
       const actor = this.adapter.playerMemberNumber();
