@@ -36,6 +36,7 @@ test('padlock display methods follow Divine for descriptions, preview icons, and
   assert.match(asset, /ElementButton\._ParseIcons/);
   assert.match(asset, /tooltipEntry\.textContent = APP_NAME/);
   assert.match(integration, /InventoryTogglePermission/);
+  assert.match(integration, /DialogInventoryAdd/);
   assert.match(integration, /DialogGetLockIcon/);
 });
 
