@@ -516,14 +516,22 @@ export class LockIntegration {
   private installAppearanceHooks(): void {
     hookGameFunction("ItemPropertiesCompress", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const result = next(args);
-      if (result && isRecord(result) && isLucyItem(args[0])) result.LucyLock = true;
+      if (result && isRecord(result) && isLucyItem(args[0])) {
+        result.LucyLock = true;
+        const appliedBy = Number(args[0]?.Property?.LucyAppliedBy);
+        if (Number.isSafeInteger(appliedBy) && appliedBy > 0) result.LucyAppliedBy = appliedBy;
+      }
       return result;
     });
 
     hookGameFunction("ItemPropertiesDecompress", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const [item, properties] = args;
       const result = next(args);
-      if (item?.Property && item.Property.LockedBy === BC_BASE_LOCK && isRecord(properties) && properties.LucyLock === true) markLucyItem(item);
+      if (item?.Property && item.Property.LockedBy === BC_BASE_LOCK && isRecord(properties) && properties.LucyLock === true) {
+        const appliedBy = Number(properties.LucyAppliedBy);
+        if (Number.isSafeInteger(appliedBy) && appliedBy > 0) item.Property.LucyAppliedBy = appliedBy;
+        markLucyItem(item);
+      }
       return result;
     });
 
