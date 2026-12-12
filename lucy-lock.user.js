@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lucy Lock
 // @namespace    https://github.com/AliciaxxBC/lucylock
-// @version      0.2.9
+// @version      0.3.0
 // @description  Loads the latest tested Lucy Lock build for Bondage Club
 // @author       AliciaxxBC
 // @match        https://bondageprojects.elementfx.com/*
@@ -33,7 +33,7 @@
 (function () {
     "use strict";
 
-    const LOADER_VERSION = "0.2.9";
+    const LOADER_VERSION = "0.3.0";
     const INSTANCE_KEY = "__LUCY_LOCK_LOADER__";
     const ROOT = window;
 
