@@ -10,7 +10,7 @@ export function registerSettingsMenu(panel: LucyLockPanel): boolean {
   const register = (globalThis as any).PreferenceRegisterExtensionSetting;
   if (typeof register !== "function") return false;
 
-  register({
+  register.call(globalThis, {
     Identifier: "LUCY_LOCK",
     ButtonText: `${APP_NAME} Settings`,
     Image: LUCY_PADLOCK_IMAGE,

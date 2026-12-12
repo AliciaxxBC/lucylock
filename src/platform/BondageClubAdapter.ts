@@ -37,7 +37,8 @@ export class BondageClubAdapter {
   async waitForPlayer(timeoutMs = Number.POSITIVE_INFINITY): Promise<void> {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
-      if (this.isAvailable() && this.game.Player.ExtensionSettings && this.game.LZString) return;
+      // Match Divine's login gate; storage independently checks LZString readiness.
+      if (this.isAvailable() && this.game.Player.ExtensionSettings) return;
       await new Promise(resolve => setTimeout(resolve, 250));
     }
     throw new Error("Bondage Club player data did not become ready in time.");

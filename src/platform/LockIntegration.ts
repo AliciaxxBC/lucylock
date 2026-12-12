@@ -53,6 +53,7 @@ export class LockIntegration {
   private readonly repairWindows = new Map<string, TamperWindow>();
   private readonly lastTamperNotice = new Map<string, number>();
   private readonly statusListeners = new Set<(message: string) => void>();
+  private readonly localLockSelectionListeners = new Set<(group: string) => void>();
   private readonly packetUnsubscribers: Array<() => void> = [];
   private lastStatus = "";
   private started = false;
@@ -74,6 +75,12 @@ export class LockIntegration {
   }
 
   getLastStatus(): string { return this.lastStatus; }
+
+  /** Open the wearer-side keyholder form when Lucy is chosen in BC's item lock menu. */
+  subscribeLocalLockSelection(listener: (group: string) => void): () => void {
+    this.localLockSelectionListeners.add(listener);
+    return () => this.localLockSelectionListeners.delete(listener);
+  }
 
   async start(): Promise<() => void> {
     if (this.started) return () => this.stop();
@@ -452,6 +459,17 @@ export class LockIntegration {
     return true;
   }
 
+  private canSelectLocalLock(target: any): boolean {
+    if (!target?.IsPlayer?.() || !this.adapter.playerCanInteract()) return false;
+    const group = target.FocusGroup?.Name;
+    if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) return false;
+    if (this.pendingApply?.group === group) return false;
+    const item = this.adapter.getSlot(group);
+    if (!item?.Asset?.Name || item.Asset.Group?.Name !== group
+      || item.Property?.LockedBy || item.Property?.Effect?.includes?.("Lock")) return false;
+    return !this.feature.listLocks().some(record => record.itemGroup === group && record.status !== "released");
+  }
+
   private sendRemoteLockRequest(target: any, itemOrGroup: any): void {
     if (!this.canRequestRemoteLock(target)) {
       this.setStatus("Lucy Lock can only be requested for another eligible member in the current room.");
@@ -526,7 +544,17 @@ export class LockIntegration {
         this.sendRemoteLockRequest(target, itemOrGroup);
         return undefined;
       }
-      if (!this.pendingApply || this.pendingApply.group !== group) return undefined;
+      if (!this.pendingApply || this.pendingApply.group !== group) {
+        // A menu selection opens the wearer-side keyholder form; never apply a keyless lock.
+        if (typeof group === "string" && this.canSelectLocalLock(target)) {
+          for (const listener of [...this.localLockSelectionListeners]) {
+            try { listener(group); }
+            catch (error) { console.error("[Lucy Lock] Could not open the keyholder form for the selected item.", error); }
+          }
+          this.setStatus(`Selected ${group} for Lucy Lock. Enter the sole keyholder in the Lucy Lock panel to apply it.`);
+        }
+        return undefined;
+      }
       args[2] = BC_BASE_LOCK;
       args[3] = this.pendingApply.keyholder;
       const result = next(args);
@@ -543,7 +571,10 @@ export class LockIntegration {
     hookGameFunction("InventoryIsPermissionBlocked", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const [target, assetName] = args;
       if (assetName === LUCY_PADLOCK_ASSET) {
-        if (target?.IsPlayer?.()) return !this.pendingApply;
+        if (target?.IsPlayer?.()) {
+          const selectedGroup = target.FocusGroup?.Name;
+          return !(this.pendingApply?.group === selectedGroup || this.canSelectLocalLock(target));
+        }
         // A private consent request replaces local remote-appearance edits.
         // The wearer still has to approve before the lock is applied.
         return !this.canRequestRemoteLock(target);
@@ -554,7 +585,12 @@ export class LockIntegration {
     // Keep the native item menu in step with the remote-consent rule.
     hookGameFunctionIfAvailable("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const [target, item] = args;
-      if (item?.Asset?.Name === LUCY_PADLOCK_ASSET && !this.canRequestRemoteLock(target)) return;
+      if (item?.Asset?.Name === LUCY_PADLOCK_ASSET) {
+        const allowed = target?.IsPlayer?.()
+          ? this.canSelectLocalLock(target)
+          : this.canRequestRemoteLock(target);
+        if (!allowed) return;
+      }
       return next(args);
     });
 

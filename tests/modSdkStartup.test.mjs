@@ -20,6 +20,7 @@ test('Lucy registers with the BC Mod SDK before waiting for player login', () =>
   assert.ok(waitForPlayer > register, 'Installed Mods registration must happen before login/player readiness');
   assert.match(sdk, /candidate\?\.default\?\.registerMod/);
   assert.match(sdk, /name: "Lucy Lock"/);
+  assert.match(sdk, /bcModSdk\.getModsInfo\(\)/);
   assert.doesNotMatch(sdk, /allowReplace:\s*true/);
 });
 
@@ -31,7 +32,7 @@ test('the actual padlock asset is registered before integration API preflight', 
   assert.match(asset, /AssetGet\("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET\)/);
   assert.match(asset, /did not register the LucyLock ItemMisc asset/);
   assert.match(asset, /IsLock: true/);
-  assert.doesNotMatch(asset, /InventoryAdd/);
+  assert.match(asset, /InventoryAdd\(game\.Player, LUCY_PADLOCK_ASSET, "ItemMisc"\)/);
 });
 
 test('the checked-in Lucy lock image is included in the browser bundle', () => {
@@ -46,6 +47,9 @@ test('padlock display methods follow Divine for descriptions, preview icons, and
   assert.match(integration, /InventoryTogglePermission/);
   assert.match(integration, /DialogInventoryAdd/);
   assert.match(integration, /DialogGetLockIcon/);
+  assert.match(integration, /this\.canSelectLocalLock\(target\)/);
+  assert.match(integration, /subscribeLocalLockSelection/);
+  assert.match(integration, /this\.localLockSelectionListeners/);
 });
 
 test('integration errors preserve Installed Mods metadata and expose the underlying failure', () => {
@@ -55,4 +59,6 @@ test('integration errors preserve Installed Mods metadata and expose the underly
 
 test('login readiness follows Divine and does not expire while the player is still pre-login', () => {
   assert.match(adapter, /waitForPlayer\(timeoutMs = Number\.POSITIVE_INFINITY\)/);
+  assert.match(adapter, /this\.game\.Player\.ExtensionSettings\) return/);
+  assert.doesNotMatch(adapter, /Player\.ExtensionSettings && this\.game\.LZString/);
 });

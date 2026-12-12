@@ -21,6 +21,7 @@ export class LucyLockPanel {
   private root: ShadowRoot | null = null;
   private page: Page = "home";
   private selected = "";
+  private requestedGroup = "";
   private toastTimer = 0;
   private readonly disconnects: Array<() => void> = [];
 
@@ -68,6 +69,13 @@ export class LucyLockPanel {
       }
     });
     this.disconnects.push(this.integration.network.subscribe(() => this.render()));
+    this.disconnects.push(this.integration.subscribeLocalLockSelection(group => {
+      this.requestedGroup = group;
+      this.page = "locks";
+      this.mount(true);
+      this.render();
+      this.toast("Lucy Lock selected from the item menu. Enter the sole keyholder member number, then apply.");
+    }));
     this.disconnects.push(this.integration.subscribeStatus(message => {
       this.toast(message);
       this.render();
@@ -193,10 +201,11 @@ export class LucyLockPanel {
             </div>
           </div>`).join("") || `<div class="empty">No incoming Lucy Lock requests.</div>`}
         </div>
+        ${this.requestedGroup ? `<div class="notice">Selected from the padlock menu: ${esc(this.requestedGroup)}. Choose the sole keyholder below.</div>` : ""}
         <form class="section form" data-form="create">
           <div class="field full"><label>Currently worn, unlocked item</label>
             <select name="group" required ${available.length ? "" : "disabled"}>
-              ${available.map(slot => `<option value="${esc(slot.group)}">${esc(slot.itemName)} · ${esc(slot.group)}</option>`).join("")}
+              ${available.map(slot => `<option value="${esc(slot.group)}" ${this.requestedGroup === slot.group ? "selected" : ""}>${esc(slot.itemName)} · ${esc(slot.group)}</option>`).join("")}
             </select>
           </div>
           <div class="field full"><label>Sole keyholder member number</label><input name="holder" type="number" min="1" step="1" placeholder="Member number" required></div>
@@ -307,6 +316,7 @@ export class LucyLockPanel {
         const group = String(data.get("group") ?? "");
         const keyholder = Number(data.get("holder"));
         const record = await this.integration.createLock(group, keyholder);
+        this.requestedGroup = "";
         this.selected = `local:${record.id}`;
         this.page = "locks";
         this.toast(`Lucy Lock applied and verified on ${record.itemGroup}.`);

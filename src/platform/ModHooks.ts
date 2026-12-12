@@ -33,6 +33,12 @@ export function registerLucyMod(): void {
     version: APP_VERSION,
     repository: "https://github.com/AliciaxxBC/lucylock"
   });
+  // The SDK exposes metadata through getModsInfo(); it does not supply an Installed Mods UI.
+  if (!bcModSdk.getModsInfo().some(mod => mod.name === "Lucy Lock" && mod.version === APP_VERSION)) {
+    modApi.unload();
+    modApi = null;
+    throw new Error("Bondage Club Mod SDK did not retain Lucy Lock in getModsInfo().");
+  }
 }
 
 export function hookGameFunction(name: string, priority: number, callback: Hook): () => void {

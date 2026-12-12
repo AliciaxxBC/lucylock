@@ -11,19 +11,14 @@ import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 import { registerSettingsMenu } from "./ui/settingsMenu.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.6");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.7");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
-const PREFERENCE_API_WAIT_MS = 15_000;
-
-/** BC creates this registration API during preference bootstrap, which can lag DOMContentLoaded. */
-async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (typeof (globalThis as any).PreferenceRegisterExtensionSetting === "function") return true;
+/** Wait for BC's preference bootstrap without blocking the lock engine or its status badge. */
+async function waitForPreferenceRegistrationApi(): Promise<void> {
+  while (typeof (globalThis as any).PreferenceRegisterExtensionSetting !== "function") {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  return typeof (globalThis as any).PreferenceRegisterExtensionSetting === "function";
 }
 
 async function boot(): Promise<void> {
@@ -35,7 +30,7 @@ async function boot(): Promise<void> {
   // This is what makes Lucy visible in the pre-login Installed Mods list.
   try {
     registerLucyMod();
-    console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.`);
+    console.info(`[${APP_NAME}] Registered in the shared Mod SDK metadata registry (window.bcModSdk.getModsInfo()).`);
   } catch (error) {
     console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
   }
@@ -97,21 +92,26 @@ async function boot(): Promise<void> {
 
   const panel = new LucyLockPanel(feature, runtime, adapter, integration);
 
-  // Match Divine's startup order: register the Extensions entry as soon as BC
-  // is ready, before the asset/inventory integration performs its slower waits.
-  let extensionMenuRegistered = false;
-  if (await waitForPreferenceRegistrationApi()) {
-    try {
-      extensionMenuRegistered = registerSettingsMenu(panel);
-      if (extensionMenuRegistered) {
-        console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
-      }
-    } catch (error) {
-      console.error(`[${APP_NAME}] Bondage Club rejected the Extensions registration.`, error);
+  // Show proof of execution as soon as player data is ready; this does not wait
+  // for asset downloads, optional APIs, or the Preferences menu lifecycle.
+  panel.mount(false);
+
+  // Divine registers this once the player is logged in. Keep waiting if BC's
+  // Preferences bootstrap is later than Player.ExtensionSettings; do not give
+  // up after a fixed timeout and silently leave the entry permanently absent.
+  void waitForPreferenceRegistrationApi().then(() => {
+    if (!registerSettingsMenu(panel)) {
+      throw new Error("PreferenceRegisterExtensionSetting was present but Lucy Lock was not registered.");
     }
-  } else {
-    console.warn(`[${APP_NAME}] PreferenceRegisterExtensionSetting was not available after ${PREFERENCE_API_WAIT_MS}ms.`);
-  }
+    console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
+  }).catch(error => {
+    console.error(`[${APP_NAME}] Could not register the Preferences > Extensions entry.`, error);
+  });
+
+  window.addEventListener("pagehide", () => {
+    panel.unmount();
+    void runtime.stopAll();
+  }, { once: true });
 
   try {
     await runtime.startAll();
@@ -119,21 +119,6 @@ async function boot(): Promise<void> {
   } catch (error) {
     console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
   }
-
-  // Keep a small, clickable status badge visible so a successful userscript
-  // load is distinguishable from a fully working game integration. The native
-  // Extensions entry expands the same panel when the user opens its settings.
-  panel.mount(!extensionMenuRegistered);
-  if (!extensionMenuRegistered) {
-    console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the diagnostic panel.`);
-  } else {
-    console.info(`[${APP_NAME}] Startup indicator mounted; open Preferences > Extensions > Lucy Lock Settings for the full panel.`);
-  }
-
-  window.addEventListener("pagehide", () => {
-    panel.unmount();
-    void runtime.stopAll();
-  }, { once: true });
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {

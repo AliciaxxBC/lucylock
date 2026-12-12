@@ -66,7 +66,13 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
   });
 
   installAssetDisplayHooks();
-  console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
+  // Divine registers the asset, then adds it to the player's ItemMisc inventory.
+  // This second step is what exposes the synthetic lock in BC's padlock picker.
+  if (!game.Player || typeof game.InventoryAdd !== "function") {
+    throw new Error("Bondage Club's ItemMisc inventory API is unavailable; Lucy Lock cannot appear in the padlock picker.");
+  }
+  game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
+  console.info("[Lucy Lock] LucyLock registered and added to the ItemMisc padlock inventory.");
 }
 
 function installAssetDisplayHooks(): void {
