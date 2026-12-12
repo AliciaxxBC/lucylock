@@ -75,8 +75,7 @@ export function selfSetupEndsAt(wearer: Character, group: Group): number | null 
 
 /** Only the placer (never the wearer) and the wearer's BC owner hold a key; no combination opens it. */
 export function hasSoleKey(wearer: Character | null | undefined, group: Group): boolean {
-    const settings = getPadlockSettings(wearer, group);
-    return !!settings?.soleKey && settings.owner !== wearer?.MemberNumber;
+    return !!getPadlockSettings(wearer, group)?.soleKey;
 }
 
 /** Like {@link hasKeyToPadlock}, ignoring whether `actor` can use their hands. */
@@ -91,7 +90,10 @@ function holdsKeyAs(group: Group, member: number, wearer: Character, relationshi
     if (!settings) return false;
     // Self-placed: no key for the wearer once the setup window is over.
     if (member === wearer.MemberNumber && settings.owner === member) return selfSetupEndsAt(wearer, group) !== null;
-    if (settings.soleKey && settings.owner !== wearer.MemberNumber) return member === settings.owner || relationship().isOwner;
+    if (settings.soleKey) {
+        if (settings.owner === wearer.MemberNumber) return settings.memberNumbers?.includes(member) ?? false;
+        return member === settings.owner || relationship().isOwner;
+    }
     if (member === settings.owner || settings.memberNumbers?.includes(member)) return true;
     return hasKeyByRole(settings.minimumRole, relationship());
 }
