@@ -15,7 +15,10 @@ export function registerSettingsMenu(panel: LucyLockPanel): boolean {
     ButtonText: `${APP_NAME} Settings`,
     Image: LUCY_PADLOCK_IMAGE,
     load: () => panel.mount(),
-    run: () => panel.refresh(),
+    // BC calls run repeatedly while this preference screen is open. The panel
+    // is DOM-driven, so repainting every frame would reset focused inputs.
+    run: () => undefined,
+    // The panel handles its own Shadow DOM clicks.
     click: () => undefined,
     resize: () => panel.refresh(),
     unload: () => panel.unmount(),
