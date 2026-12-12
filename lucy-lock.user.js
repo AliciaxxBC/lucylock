@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lucy Lock
 // @namespace    https://github.com/AliciaxxBC/lucylock
-// @version      0.2.3
+// @version      0.2.4
 // @description  Loads the latest CI-tested Lucy Lock build for Bondage Club.
 // @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)(\/.*)?$/
 // @exclude      *://*/changelog.html*
@@ -55,7 +55,7 @@
     script = document.createElement("script");
     script.src = BUILD_URL + "?v=" + Date.now();
     script.crossOrigin = "anonymous";
-    script.dataset.lucyLock = "0.2.3";
+    script.dataset.lucyLock = "0.2.4";
 
     script.onload = () => {
       if (stopped) script?.remove();
