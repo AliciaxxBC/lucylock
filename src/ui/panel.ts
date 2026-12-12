@@ -65,10 +65,25 @@ export class LucyLockPanel {
     this.disconnects.push(this.integration.network.subscribe(() => this.render()));
     this.disconnects.push(this.integration.subscribeStatus(message => {
       this.toast(message);
-      this.renderHeaderStatus();
+      this.render();
     }));
     this.drag();
     this.render();
+  }
+
+  /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
+  refresh(): void {
+    this.render();
+  }
+
+  /** Remove the panel and release subscriptions when the Extensions page is closed. */
+  unmount(): void {
+    for (const disconnect of this.disconnects.splice(0)) disconnect();
+    if (this.toastTimer) window.clearTimeout(this.toastTimer);
+    this.toastTimer = 0;
+    this.host?.remove();
+    this.host = null;
+    this.root = null;
   }
 
   private localLocks(): LocalRecord[] {
@@ -309,8 +324,7 @@ export class LucyLockPanel {
     const action = button.dataset.action;
     if (action === "min") { this.root?.querySelector("#window")?.classList.toggle("min"); return; }
     if (action === "hide") {
-      for (const disconnect of this.disconnects.splice(0)) disconnect();
-      this.host?.remove(); this.host = null; this.root = null;
+      this.unmount();
       return;
     }
 
