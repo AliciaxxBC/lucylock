@@ -27,7 +27,7 @@ async function boot(): Promise<void> {
   guarded[GUARD] = true;
 
   // Divine registers with the shared BC Mod SDK before waiting for login.
-  // This is what makes Lucy visible in the pre-login Installed Mods list.
+  // The shared metadata record is available through the SDK; this package does not create its own UI.
   try {
     registerLucyMod();
     console.info(`[${APP_NAME}] Registered in the shared Mod SDK metadata registry (window.bcModSdk.getModsInfo()).`);
