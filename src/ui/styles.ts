@@ -1,7 +1,7 @@
 export const PANEL_CSS = `
-:host{all:initial;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;z-index:2147483000}
+:host{all:initial;position:fixed;inset:0;pointer-events:none;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;z-index:2147483647}
 *{box-sizing:border-box}
-#window{position:fixed;right:24px;bottom:24px;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a84279;border-radius:16px;background:linear-gradient(155deg,#241421,#120d17 62%);box-shadow:0 18px 70px #000b}
+#window{position:fixed;z-index:2147483647;pointer-events:auto;right:24px;bottom:24px;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a84279;border-radius:16px;background:linear-gradient(155deg,#241421,#120d17 62%);box-shadow:0 18px 70px #000b}
 #window.min{width:58px;height:58px;border-radius:50%}
 #window.min .body,#window.min .brand,#window.min .actions-head{display:none}
 #window.min header{justify-content:center;padding:10px;border:0}
