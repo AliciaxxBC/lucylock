@@ -10,7 +10,7 @@ import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 import { registerSettingsMenu } from "./ui/settingsMenu.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.3");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.4");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 const PREFERENCE_API_WAIT_MS = 15_000;
