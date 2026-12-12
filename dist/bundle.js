@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.5";
+  var APP_VERSION = "0.2.6";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -1272,6 +1272,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   };
 
+  // assets/lucy-lock.svg
+  var lucy_lock_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">%0A  <title id="title">Lucy Lock</title>%0A  <defs>%0A    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%23ffc4df"/><stop offset="1" stop-color="%23c23e83"/></linearGradient>%0A    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%23ffeaf4"/><stop offset="1" stop-color="%23e879b1"/></linearGradient>%0A  </defs>%0A  <path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(%23metal)" stroke-width="12" stroke-linecap="round"/>%0A  <rect x="19" y="49" width="90" height="68" rx="17" fill="url(%23rose)" stroke="%237c2756" stroke-width="4"/>%0A  <path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="%23672044"/>%0A  <circle cx="64" cy="82" r="4" fill="%23ffeaf4"/>%0A  <path d="M64 86v8" stroke="%23ffeaf4" stroke-width="4" stroke-linecap="round"/>%0A</svg>%0A';
+
   // src/platform/ModHooks.ts
   var import_bondage_club_mod_sdk = __toESM(require_bcmodsdk(), 1);
   function resolveSdk(imported) {
@@ -1324,8 +1327,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
 
   // src/platform/LucyAsset.ts
-  var iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc4df"/><stop offset="1" stop-color="#c23e83"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#fff0f7"/><stop offset="1" stop-color="#e879b1"/></linearGradient></defs><path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(#m)" stroke-width="12" stroke-linecap="round"/><rect x="19" y="49" width="90" height="68" rx="17" fill="url(#r)" stroke="#7c2756" stroke-width="4"/><path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="#672044"/><circle cx="64" cy="82" r="4" fill="#ffeaf4"/></svg>`;
-  var LUCY_PADLOCK_IMAGE = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
+  var LUCY_PADLOCK_IMAGE = lucy_lock_default;
   function applyLucyPadlockDescription() {
     const game = globalThis;
     const asset = game.AssetGet?.("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
@@ -1343,10 +1345,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     while (Date.now() - started < timeoutMs) {
       group = game.AssetGroupGet?.("Female3DCG", "ItemMisc") ?? null;
       groupDefinition = game.AssetFemale3DCG?.find?.((entry) => entry.Group === "ItemMisc") ?? null;
-      if (group && groupDefinition && typeof game.AssetAdd === "function" && game.AssetFemale3DCGExtended && typeof game.AssetGet === "function" && typeof game.InventoryAdd === "function") break;
+      if (group && groupDefinition && typeof game.AssetAdd === "function" && typeof game.AssetFemale3DCGExtended === "object" && game.AssetFemale3DCGExtended !== null && typeof game.AssetGet === "function") break;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    if (!group || !groupDefinition || typeof game.AssetAdd !== "function" || !game.AssetFemale3DCGExtended || typeof game.AssetGet !== "function" || typeof game.InventoryAdd !== "function") {
+    if (!group || !groupDefinition || typeof game.AssetAdd !== "function" || typeof game.AssetFemale3DCGExtended !== "object" || game.AssetFemale3DCGExtended === null || typeof game.AssetGet !== "function") {
       throw new Error("The Bondage Club ItemMisc asset system did not become ready; Lucy Lock was not registered.");
     }
     let asset = game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
@@ -1373,7 +1375,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
       applyLucyPadlockDescription();
       return result;
     });
-    game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
     installAssetDisplayHooks();
     console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
   }
@@ -1518,6 +1519,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         this.setStatus("Bondage Club integration is active. Inventory lock checks and room messaging are running.");
         return () => this.stop();
       } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        this.setStatus(`Startup failed: ${detail}`);
         this.stop();
         try {
           registerLucyMod();
@@ -2889,7 +2892,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
 .icon{width:27px;height:27px;padding:0}
 .btn:disabled,.tab:disabled{opacity:.42;cursor:not-allowed}
 .body{display:flex;flex-direction:column;min-height:0}
-.status{padding:8px 13px;background:#1a111b;color:#ffb6d6;font-size:10px;font-weight:800;letter-spacing:.7px;border-bottom:1px solid #392033}
+.status{padding:8px 13px;background:#1a111b;color:#ffb6d6;font-size:10px;font-weight:800;letter-spacing:.7px;border-bottom:1px solid #392033;overflow-wrap:anywhere}
 .status.ready{color:#ffc7e0;background:#241421}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:#1c121d;border-bottom:1px solid #392033}
 .tab{border:1px solid transparent;border-radius:8px;padding:7px 3px;background:transparent;color:#bda4b4;font-size:10px;cursor:pointer}
@@ -2954,8 +2957,12 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     selected = "";
     toastTimer = 0;
     disconnects = [];
-    mount() {
-      if (this.host || !document.body) return;
+    mount(expanded = true) {
+      if (this.host) {
+        if (expanded) this.root?.querySelector("#window")?.classList.remove("min");
+        return;
+      }
+      if (!document.body) return;
       this.host = document.createElement("div");
       this.host.id = "lucy-lock-root";
       this.root = this.host.attachShadow({ mode: "open" });
@@ -2976,6 +2983,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
         <div id="toast" class="toast hidden" role="status"></div>
       </section>`;
       document.body.appendChild(this.host);
+      if (!expanded) this.root.querySelector("#window")?.classList.add("min");
       this.root.addEventListener("click", (event) => {
         void this.click(event);
       });
@@ -3000,6 +3008,10 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
     refresh() {
       this.render();
+    }
+    /** Keep a small running indicator after the native Extensions page closes. */
+    minimize() {
+      this.root?.querySelector("#window")?.classList.add("min");
     }
     /** Remove the panel and release subscriptions when the Extensions page is closed. */
     unmount() {
@@ -3028,11 +3040,13 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     renderHeaderStatus() {
       const status = this.root?.querySelector("#integration-status");
       if (!status) return;
+      const detail = this.integration.getLastStatus();
+      status.title = detail || "Waiting for Bondage Club integration.";
       if (this.integration.isReady()) {
         status.textContent = "\u25CF LIVE GAME INTEGRATION ACTIVE";
         status.classList.add("ready");
       } else {
-        status.textContent = "\u25CF BONDAGE CLUB INTEGRATION NOT READY";
+        status.textContent = detail ? `\u25CF ${detail}` : "\u25CF WAITING FOR BONDAGE CLUB INTEGRATION";
         status.classList.remove("ready");
       }
     }
@@ -3053,6 +3067,8 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       if (this.page === "home") {
         const runtime = this.runtime.status();
         const active = locks.filter((record) => record.status === "active").length;
+        const failedServices = runtime.filter((item) => item.status === "failed");
+        const startupDetail = this.integration.getLastStatus() || failedServices.map((item) => `${item.name}: ${item.error ?? "unknown error"}`).join("; ");
         content.innerHTML = `
         <h2 class="title">Your lock framework</h2>
         <p class="muted">A live Bondage Club lock with an explicit sole keyholder, wearer-side inventory verification, room messaging and bounded repair handling.</p>
@@ -3063,8 +3079,8 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
           <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
         </div>
         <div class="notice ${this.integration.isReady() ? "success" : "warn"}">
-          <b>${this.integration.isReady() ? "Game hooks are active." : "Integration is not ready."}</b>
-          ${this.integration.isReady() ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected." : "The lock interface is waiting for Bondage Club's R134 APIs and player data."}
+          <b>${this.integration.isReady() ? "Game hooks are active." : failedServices.length ? "Integration startup failed." : "Integration is not ready."}</b>
+          ${this.integration.isReady() ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected." : esc(startupDetail || "Waiting for Bondage Club's player data and required APIs.")}
         </div>
         <div class="section"><h3>Current player</h3>
           <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
@@ -3242,6 +3258,11 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     async click(event) {
       const target = event.target;
       if (!(target instanceof Element)) return;
+      const windowElement = this.root?.querySelector("#window");
+      if (windowElement?.classList.contains("min") && target.closest("#drag") && !target.closest("button")) {
+        windowElement.classList.remove("min");
+        return;
+      }
       const navigation = target.closest("[data-page]");
       if (navigation?.dataset.page) {
         this.page = navigation.dataset.page;
@@ -3349,14 +3370,14 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       Identifier: "LUCY_LOCK",
       ButtonText: `${APP_NAME} Settings`,
       Image: LUCY_PADLOCK_IMAGE,
-      load: () => panel.mount(),
+      load: () => panel.mount(true),
       // BC calls run repeatedly while this preference screen is open. The panel
       // is DOM-driven, so repainting every frame would reset focused inputs.
       run: () => void 0,
       // The panel handles its own Shadow DOM clicks.
       click: () => void 0,
       resize: () => panel.refresh(),
-      unload: () => panel.unmount(),
+      unload: () => panel.minimize(),
       exit: () => false
     });
     registered = true;
@@ -3364,7 +3385,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
   }
 
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.5");
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.6");
   var PREFERENCE_API_WAIT_MS = 15e3;
   async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS) {
     const deadline = Date.now() + timeoutMs;
@@ -3452,9 +3473,11 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     } catch (error) {
       console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
     }
+    panel.mount(!extensionMenuRegistered);
     if (!extensionMenuRegistered) {
-      console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the fallback panel.`);
-      panel.mount();
+      console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the diagnostic panel.`);
+    } else {
+      console.info(`[${APP_NAME}] Startup indicator mounted; open Preferences > Extensions > Lucy Lock Settings for the full panel.`);
     }
     window.addEventListener("pagehide", () => {
       panel.unmount();
