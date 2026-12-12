@@ -8,8 +8,9 @@ import { RuntimeManager } from "./runtime/RuntimeManager.js";
 import { TamperMonitor } from "./runtime/TamperMonitor.js";
 import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
+import { registerSettingsMenu } from "./ui/settingsMenu.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.0");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.3");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 async function boot(): Promise<void> {
@@ -73,7 +74,6 @@ async function boot(): Promise<void> {
   }
 
   const panel = new LucyLockPanel(feature, runtime, adapter, integration);
-  panel.mount();
 
   try {
     await runtime.startAll();
@@ -82,7 +82,18 @@ async function boot(): Promise<void> {
     console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
   }
 
-  window.addEventListener("pagehide", () => { void runtime.stopAll(); }, { once: true });
+  // Register Lucy in Bondage Club's Preferences > Extensions page. The panel
+  // is mounted only while its extension page is open; this avoids a duplicate
+  // floating dashboard appearing over normal gameplay.
+  if (!registerSettingsMenu(panel)) {
+    console.warn(`[${APP_NAME}] Extension preferences are unavailable; opening the fallback panel.`);
+    panel.mount();
+  }
+
+  window.addEventListener("pagehide", () => {
+    panel.unmount();
+    void runtime.stopAll();
+  }, { once: true });
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
