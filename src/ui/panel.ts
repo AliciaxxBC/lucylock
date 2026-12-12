@@ -5,8 +5,9 @@ import type { RuntimeManager } from "../runtime/RuntimeManager.js";
 import type { BondageClubAdapter } from "../platform/BondageClubAdapter.js";
 import type { LockIntegration } from "../platform/LockIntegration.js";
 import { PANEL_CSS } from "./styles.js";
+import { LUCY_PADLOCK_IMAGE } from "../platform/LucyAsset.js";
 
-const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-label="Lucy Lock"><path d="M18 28v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#ffc4df" stroke-width="6" stroke-linecap="round"/><rect x="9" y="27" width="46" height="33" rx="8" fill="#d45496"/><path d="M32 37c-5-7-13 1-7 7l7 7 7-7c6-6-2-14-7-7Z" fill="#672044"/></svg>`;
+const LOGO = `<img class="logo" src="${LUCY_PADLOCK_IMAGE}" alt="Lucy Lock" />`;
 type Page = "home" | "locks" | "key" | "access" | "log";
 type LocalRecord = ReturnType<PadlockFeature["listLocks"]>[number];
 
@@ -24,6 +25,8 @@ export class LucyLockPanel {
   private requestedGroup = "";
   private toastTimer = 0;
   private readonly disconnects: Array<() => void> = [];
+  private readonly persistentDisconnects: Array<() => void> = [];
+  private openedFromExtensions = false;
 
   constructor(
     private readonly feature: PadlockFeature,
