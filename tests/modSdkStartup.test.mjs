@@ -14,8 +14,9 @@ const [entry, sdk, integration, asset, runtime, adapter, build] = await Promise.
 ]);
 
 test('Lucy registers with the BC Mod SDK before waiting for player login', () => {
-  const register = entry.indexOf('registerLucyMod();');
-  const waitForPlayer = entry.indexOf('await adapter.waitForPlayer();');
+  const bootStart = entry.indexOf('async function boot()');
+  const register = entry.indexOf('registerLucyMod();', bootStart);
+  const waitForPlayer = entry.indexOf('await waitForLoggedInPlayer(adapter);', bootStart);
   assert.ok(register >= 0, 'boot must register Lucy with the Mod SDK');
   assert.ok(waitForPlayer > register, 'Installed Mods registration must happen before login/player readiness');
   assert.match(sdk, /candidate\?\.default\?\.registerMod/);
