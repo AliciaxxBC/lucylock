@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.8";
+  var APP_VERSION = "0.2.9";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -1273,7 +1273,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   };
 
   // assets/lucy-lock.svg
-  var lucy_lock_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">%0A  <title id="title">Lucy Lock</title>%0A  <defs>%0A    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%23ffc4df"/><stop offset="1" stop-color="%23c23e83"/></linearGradient>%0A    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%23ffeaf4"/><stop offset="1" stop-color="%23e879b1"/></linearGradient>%0A  </defs>%0A  <path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(%23metal)" stroke-width="12" stroke-linecap="round"/>%0A  <rect x="19" y="49" width="90" height="68" rx="17" fill="url(%23rose)" stroke="%237c2756" stroke-width="4"/>%0A  <path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="%23672044"/>%0A  <circle cx="64" cy="82" r="4" fill="%23ffeaf4"/>%0A  <path d="M64 86v8" stroke="%23ffeaf4" stroke-width="4" stroke-linecap="round"/>%0A</svg>%0A';
+  var lucy_lock_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">%0A  <title id="title">Lucy Lock</title>%0A  <defs>%0A    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">%0A      <stop offset="0" stop-color="%234a2748"/>%0A      <stop offset="1" stop-color="%231b1225"/>%0A    </linearGradient>%0A    <linearGradient id="shackle" x1="0" y1="0" x2="0" y2="1">%0A      <stop offset="0" stop-color="%23fff0f8"/>%0A      <stop offset=".48" stop-color="%23f6a8ce"/>%0A      <stop offset="1" stop-color="%23b84e88"/>%0A    </linearGradient>%0A    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">%0A      <stop offset="0" stop-color="%23ffb9dc"/>%0A      <stop offset=".42" stop-color="%23e66ca9"/>%0A      <stop offset="1" stop-color="%23a93676"/>%0A    </linearGradient>%0A    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">%0A      <stop offset="0" stop-color="%23fff" stop-opacity=".42"/>%0A      <stop offset="1" stop-color="%23fff" stop-opacity="0"/>%0A    </linearGradient>%0A    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">%0A      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="%2308050d" flood-opacity=".5"/>%0A    </filter>%0A  </defs>%0A  <rect x="4" y="4" width="120" height="120" rx="29" fill="url(%23frame)" stroke="%23885078" stroke-width="2"/>%0A  <rect x="8" y="8" width="112" height="112" rx="25" fill="none" stroke="%23f4a1ca" stroke-opacity=".16"/>%0A  <g filter="url(%23shadow)">%0A    <path d="M37 57V41a27 27 0 0 1 54 0v16" fill="none" stroke="%23582344" stroke-width="15" stroke-linecap="round"/>%0A    <path d="M37 56V41a27 27 0 0 1 54 0v15" fill="none" stroke="url(%23shackle)" stroke-width="10" stroke-linecap="round"/>%0A    <path d="M42 54V41a22 22 0 0 1 44 0" fill="none" stroke="%23fff6fb" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>%0A    <rect x="21" y="51" width="86" height="66" rx="17" fill="%236e2851"/>%0A    <rect x="21" y="48" width="86" height="66" rx="17" fill="url(%23body)" stroke="%237d2c5d" stroke-width="2"/>%0A    <path d="M25 64c0-7 6-12 13-12h52c7 0 13 5 13 12v8H25Z" fill="url(%23shine)"/>%0A    <path d="M64 68c-10-14-26 1-15 13l15 15 15-15c11-12-5-27-15-13Z" fill="%2370254f" stroke="%238a2c60" stroke-width="1"/>%0A    <path d="M64 75c-6-8-15 1-9 7l9 9 9-9c6-6-3-15-9-7Z" fill="%23fff0f8"/>%0A    <circle cx="64" cy="87" r="3" fill="%23d84e91"/>%0A  </g>%0A  <path d="M18 29a4 4 0 0 1 4-4" fill="none" stroke="%23ffd8eb" stroke-opacity=".48" stroke-width="2" stroke-linecap="round"/>%0A</svg>%0A';
 
   // src/platform/ModHooks.ts
   var import_bondage_club_mod_sdk = __toESM(require_bcmodsdk(), 1);
@@ -1531,7 +1531,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
             return value;
           });
         });
-        this.setStatus("Bondage Club integration is active. Inventory lock checks and room messaging are running.");
         return () => this.stop();
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
@@ -1813,9 +1812,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!roomTarget || this.isOwnerOfTarget(me, roomTarget)) return false;
       return true;
     }
-    canSelectLocalLock(target) {
-      if (!target?.IsPlayer?.() || !this.adapter.playerCanInteract()) return false;
-      const group = target.FocusGroup?.Name;
+    canSelectLocalLock(target, groupOverride) {
+      if (!target?.IsPlayer?.()) return false;
+      const group = typeof groupOverride === "string" ? groupOverride : target.FocusGroup?.Name;
       if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) return false;
       if (this.pendingApply?.group === group) return false;
       const item = this.adapter.getSlot(group);
@@ -1884,7 +1883,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           return void 0;
         }
         if (!this.pendingApply || this.pendingApply.group !== group) {
-          if (typeof group === "string" && this.canSelectLocalLock(target)) {
+          if (typeof group === "string" && this.canSelectLocalLock(target, group)) {
             for (const listener of [...this.localLockSelectionListeners]) {
               try {
                 listener(group);
@@ -1912,8 +1911,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const [target, assetName] = args;
         if (assetName === LUCY_PADLOCK_ASSET) {
           if (target?.IsPlayer?.()) {
-            const selectedGroup = target.FocusGroup?.Name;
-            return !(this.pendingApply?.group === selectedGroup || this.canSelectLocalLock(target));
+            return false;
           }
           return !this.canRequestRemoteLock(target);
         }
@@ -1922,7 +1920,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       hookGameFunctionIfAvailable("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [target, item] = args;
         if (item?.Asset?.Name === LUCY_PADLOCK_ASSET) {
-          const allowed = target?.IsPlayer?.() ? this.canSelectLocalLock(target) : this.canRequestRemoteLock(target);
+          const allowed = target?.IsPlayer?.() ? true : this.canRequestRemoteLock(target);
           if (!allowed) return;
         }
         return next(args);
@@ -2919,60 +2917,108 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/ui/styles.ts
   var PANEL_CSS = `
-:host{all:initial;position:fixed;inset:0;pointer-events:none;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;z-index:2147483647}
+:host{all:initial;position:fixed;inset:0;z-index:2147483647;display:block;pointer-events:auto;color:#fcecf5;font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
 *{box-sizing:border-box}
-#window{position:fixed;z-index:2147483647;pointer-events:auto;right:24px;bottom:24px;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a84279;border-radius:16px;background:linear-gradient(155deg,#241421,#120d17 62%);box-shadow:0 18px 70px #000b}
-#window.min{width:58px;height:58px;border-radius:50%}
-#window.min .body,#window.min .brand,#window.min .actions-head{display:none}
-#window.min header{justify-content:center;padding:10px;border:0}
-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #6b3153;background:linear-gradient(100deg,#401b35,#241421);cursor:move;user-select:none}
-.logo{width:34px;height:34px;flex:none}
-.brand b{display:block;color:#ffe7f3;font-size:15px}
-.brand small{color:#c991b0;font-size:10px}
-.actions-head{margin-left:auto;display:flex;gap:5px}
-.icon,.btn{border:1px solid #9c4e79;border-radius:8px;background:#552742;color:#ffe6f3;padding:6px 9px;cursor:pointer}
-.icon{width:27px;height:27px;padding:0}
-.btn:disabled,.tab:disabled{opacity:.42;cursor:not-allowed}
-.body{display:flex;flex-direction:column;min-height:0}
-.status{padding:8px 13px;background:#1a111b;color:#ffb6d6;font-size:10px;font-weight:800;letter-spacing:.7px;border-bottom:1px solid #392033;overflow-wrap:anywhere}
-.status.ready{color:#ffc7e0;background:#241421}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:#1c121d;border-bottom:1px solid #392033}
-.tab{border:1px solid transparent;border-radius:8px;padding:7px 3px;background:transparent;color:#bda4b4;font-size:10px;cursor:pointer}
-.tab.active{border-color:#9c4e79;background:#552742;color:#ffe6f3;font-weight:700}
-.content{overflow:auto;padding:14px}
-.title{margin:0 0 5px;color:#ffe0ef;font-size:16px}
-.muted{color:#b69bad;font-size:11px}
-.notice{padding:10px;margin:10px 0;border:1px solid #81506e;border-radius:9px;background:#321b2c;color:#f0c4da}
+#window{position:fixed;inset:0;width:100vw;height:100vh;min-height:100vh;display:grid;grid-template-columns:258px minmax(0,1fr);overflow:hidden;background:radial-gradient(ellipse at 75% -15%,#45213a 0%,#1d1220 44%,#100c14 100%);color:#fcecf5}
+.sidebar{display:flex;flex-direction:column;min-width:0;padding:24px 16px 18px;border-right:1px solid #45263b;background:linear-gradient(180deg,#211522 0%,#17101a 100%)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 26px}
+.logo{width:52px;height:52px;flex:none;object-fit:contain;filter:drop-shadow(0 5px 12px #0007)}
+.brand-copy{min-width:0}
+.brand b{display:block;color:#ffe7f3;font-size:17px;letter-spacing:.1px}
+.brand small{display:block;color:#c991b0;font-size:11px;margin-top:3px}
+.sidebar-label{padding:10px 12px;color:#987f90;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.tabs{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.tab{width:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c8b3c2;font:600 13px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.tab:hover{background:#392238;color:#ffe5f2}
+.tab.active{background:linear-gradient(90deg,#5b2b48,#3b2035);border-color:#87456d;color:#fff0f8;box-shadow:inset 3px 0 #f18cbd,0 5px 16px #0002}
+.tab-icon{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:8px;background:#382236;color:#f2a4c9;font-size:20px;line-height:1}
+.tab.active .tab-icon{background:#a8497a;color:#fff1f8}
+.tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-footer{display:flex;align-items:center;gap:10px;margin-top:auto;padding:14px 10px 2px;border-top:1px solid #392436;color:#d9bdcd}
+.sidebar-footer-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #6d3e5a;border-radius:9px;background:#321f31;color:#f2a4c9;font-size:11px}
+.sidebar-footer b{display:block;font-size:10px;letter-spacing:.8px}
+.sidebar-footer small{display:block;color:#987f90;font-size:10px;margin-top:2px}
+.workspace{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{height:74px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(20px,3vw,46px);border-bottom:1px solid #3c2638;background:#170f19cc}
+.breadcrumb{color:#987f90;font-size:12px}
+.breadcrumb span{padding:0 8px;color:#69455c}
+.breadcrumb b{color:#ffe2f0;font-weight:700}
+.top-actions{display:flex;align-items:center;gap:12px}
+.version-tag{padding:5px 9px;border:1px solid #56374e;border-radius:99px;color:#cda8bf;font-size:10px;font-weight:700;letter-spacing:.4px}
+.btn{border:1px solid #a34f7d;border-radius:9px;background:#642d4e;color:#ffeaf4;padding:9px 13px;font:700 12px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:#7a385e;border-color:#cf7ca8}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.secondary{border-color:#624055;background:#2c1a29;color:#e8cddd}
+.btn.secondary:hover{background:#43263c}
+.exit-button{display:flex;align-items:center;gap:8px}
+.exit-button:first-letter{font-size:18px}
+.content{flex:1;min-height:0;overflow:auto;padding:clamp(20px,3vw,46px);scrollbar-color:#69425c transparent;scrollbar-width:thin}
+.content>*{max-width:1120px;margin-left:auto;margin-right:auto}
+.workspace-footer{flex:none;padding:11px clamp(20px,3vw,46px);border-top:1px solid #382435;color:#806a7c;font-size:9px;letter-spacing:1px;text-align:right}
+.page-intro{margin:0 auto 22px;max-width:1120px}
+.eyebrow{margin-bottom:7px;color:#d47eaa;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.title{margin:0 0 7px;color:#ffe0ef;font-size:25px;line-height:1.2;letter-spacing:-.3px}
+.muted{color:#b69bad;font-size:12px}
+.notice{padding:13px 15px;margin:14px 0;border:1px solid #81506e;border-radius:11px;background:#321b2c;color:#f0c4da}
 .notice.warn{border-color:#96653a;background:#342316;color:#f5d6b1}
-.notice.success{border-color:#6c8c68;background:#1d3024;color:#c9e6c4}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
-.metric,.item{padding:10px;border:1px solid #513044;border-radius:10px;background:#211521;margin-bottom:8px}
-.metric b{display:block;color:#ffb8d7;font-size:20px}
-.metric small{color:#bfa5b7}
-.section{margin:13px 0}
-.section h3{margin:0 0 8px;color:#f7c7df;font-size:12px}
-.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #382433}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px auto 26px;max-width:1120px}
+.metric,.item{padding:15px;border:1px solid #513044;border-radius:12px;background:linear-gradient(145deg,#281b29,#1c1420);margin-bottom:10px;box-shadow:0 5px 20px #0002}
+.metric b{display:block;color:#ffb8d7;font-size:27px;line-height:1.1}
+.metric small{display:block;color:#bfa5b7;margin-top:8px;font-size:11px}
+.info-card{padding:4px 16px;border:1px solid #493047;border-radius:12px;background:#1d1521}
+.section{margin:22px auto;max-width:1120px}
+.section h3{margin:0 0 12px;color:#f7c7df;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #382433}
+.row:last-child{border-bottom:0}
 .row span:last-child{text-align:right;overflow-wrap:anywhere}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.field{display:flex;flex-direction:column;gap:4px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:18px;border:1px solid #56364d;border-radius:13px;background:#1c1420}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .field.full{grid-column:1/-1}
-.field label{color:#caa9bc;font-size:10px}
-.field input,.field select{width:100%;padding:8px;border:1px solid #714260;border-radius:7px;background:#190f19;color:#ffe8f3;font:inherit;min-width:0}
+.field label{color:#d8b8cb;font-size:11px;font-weight:700}
+.field input,.field select{width:100%;padding:11px 12px;border:1px solid #714260;border-radius:8px;background:#190f19;color:#ffe8f3;font:inherit;min-width:0;color-scheme:dark}
+.field input:focus,.field select:focus{outline:2px solid #a94c7d;outline-offset:1px}
 .btn{margin:7px 5px 0 0;font-weight:700}
 .secondary{border-color:#624055;background:#2c1a29}
 .danger{border-color:#a04d62;background:#592337}
-.pill{padding:2px 7px;border:1px solid #875173;border-radius:99px;color:#ffc5df;font-size:9px;text-transform:uppercase;white-space:nowrap}
+.pill{padding:3px 9px;border:1px solid #875173;border-radius:99px;color:#ffc5df;font-size:9px;text-transform:uppercase;white-space:nowrap}
 .pill.warning{border-color:#96653a;color:#f5d6b1}
-.empty{padding:18px;text-align:center;color:#b69bad;border:1px dashed #69425c;border-radius:10px}
-.event{padding:8px 0;border-bottom:1px solid #382433}
+.empty{padding:24px;text-align:center;color:#b69bad;border:1px dashed #69425c;border-radius:11px;background:#1a131d}
+.event{padding:11px 0;border-bottom:1px solid #382433}
 .event b{color:#ffc7e0}
-.footer{padding:8px;border-top:1px solid #392033;color:#987f90;font-size:9px;text-align:center}
-.toast{position:absolute;left:12px;right:12px;bottom:38px;padding:9px;border:1px solid #c66e9d;border-radius:8px;background:#3e2035;color:#ffe9f4;box-shadow:0 8px 25px #0008}
+.toast{position:fixed;right:24px;bottom:24px;max-width:min(440px,calc(100vw - 32px));padding:12px 16px;border:1px solid #c66e9d;border-radius:10px;background:#3e2035;color:#ffe9f4;box-shadow:0 8px 25px #0008;z-index:2147483647}
 .hidden{display:none!important}
+@media(max-width:850px){
+  #window{grid-template-columns:82px minmax(0,1fr)}
+  .sidebar{padding:15px 9px}
+  .brand{justify-content:center;padding:4px 0 20px}
+  .logo{width:48px;height:48px}
+  .brand-copy,.sidebar-label,.tab-label,.sidebar-footer>div{display:none}
+  .tab{justify-content:center;padding:8px 4px}
+  .tab-icon{width:38px;height:38px;font-size:22px}
+  .sidebar-footer{justify-content:center;padding:12px 0 0}
+  .sidebar-footer-mark{width:36px;height:36px}
+}
+@media(max-width:620px){
+  #window{grid-template-columns:62px minmax(0,1fr)}
+  .sidebar{padding:12px 5px}
+  .logo{width:42px;height:42px}
+  .tab-icon{width:34px;height:34px}
+  .topbar{height:62px;padding:0 13px}
+  .breadcrumb{font-size:10px}
+  .version-tag{display:none}
+  .exit-button{padding:7px 9px}
+  .exit-button span{display:none}
+  .content{padding:18px 13px}
+  .cards{grid-template-columns:1fr 1fr}
+  .metric:last-child{grid-column:1/-1}
+  .form{grid-template-columns:1fr}
+  .field.full{grid-column:1}
+  .workspace-footer{display:none}
+}
 `;
 
   // src/ui/panel.ts
-  var LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-label="Lucy Lock"><path d="M18 28v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#ffc4df" stroke-width="6" stroke-linecap="round"/><rect x="9" y="27" width="46" height="33" rx="8" fill="#d45496"/><path d="M32 37c-5-7-13 1-7 7l7 7 7-7c6-6-2-14-7-7Z" fill="#672044"/></svg>`;
+  var LOGO = `<img class="logo" src="${LUCY_PADLOCK_IMAGE}" alt="Lucy Lock" />`;
   var esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -2988,6 +3034,12 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       this.runtime = runtime;
       this.adapter = adapter;
       this.integration = integration;
+      this.persistentDisconnects.push(this.integration.subscribeLocalLockSelection((group) => {
+        this.requestedGroup = group;
+        this.page = "locks";
+        this.mount();
+        this.render();
+      }));
     }
     feature;
     runtime;
@@ -3000,33 +3052,53 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     requestedGroup = "";
     toastTimer = 0;
     disconnects = [];
-    mount(expanded = true) {
+    persistentDisconnects = [];
+    openedFromExtensions = false;
+    /** Open the same full-screen extension workspace used by Divine Padlock. */
+    openFromExtensions() {
+      this.openedFromExtensions = true;
+      this.mount();
+      this.render();
+    }
+    /** The screen uses DOM controls; native canvas frame/click callbacks are intentionally no-ops. */
+    run() {
+    }
+    updateExitLabel() {
+      const label = this.root?.querySelector(".exit-button span");
+      if (label) label.textContent = this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock";
+    }
+    /** Close the screen and return to Bondage Club's Extensions list, as Divine does. */
+    closeScreen() {
+      const returnToExtensions = this.openedFromExtensions;
+      this.openedFromExtensions = false;
+      this.unmount();
+      if (!returnToExtensions) return;
+      const clear = globalThis.PreferenceSubscreenExtensionsClear;
+      if (typeof clear === "function") {
+        try {
+          const result = clear.call(globalThis);
+          if (result && typeof result.catch === "function") {
+            result.catch((error) => console.warn("[Lucy Lock] Could not return to the Extensions list.", error));
+          }
+        } catch (error) {
+          console.warn("[Lucy Lock] Could not return to the Extensions list.", error);
+        }
+      } else {
+        console.warn("[Lucy Lock] Bondage Club did not expose PreferenceSubscreenExtensionsClear().");
+      }
+    }
+    mount() {
       if (this.host) {
-        if (expanded) this.root?.querySelector("#window")?.classList.remove("min");
+        this.updateExitLabel();
+        this.render();
         return;
       }
       if (!document.body) return;
       this.host = document.createElement("div");
       this.host.id = "lucy-lock-root";
       this.root = this.host.attachShadow({ mode: "open" });
-      this.root.innerHTML = `<style>${PANEL_CSS}</style>
-      <section id="window">
-        <header id="drag">${LOGO}<div class="brand"><b>Lucy's Lock</b><small>Single-key security \xB7 v${APP_VERSION}</small></div>
-          <div class="actions-head"><button class="icon" data-action="min" aria-label="Minimise">\u2212</button><button class="icon" data-action="hide" aria-label="Close panel">\xD7</button></div>
-        </header>
-        <div class="body">
-          <div class="status" id="integration-status">\u25CF STARTING BONDAGE CLUB INTEGRATION</div>
-          <nav class="tabs">
-            <button class="tab active" data-page="home">Home</button><button class="tab" data-page="locks">Locks</button>
-            <button class="tab" data-page="key">Key</button><button class="tab" data-page="access">Access</button><button class="tab" data-page="log">Log</button>
-          </nav>
-          <main class="content" id="content"></main>
-          <div class="footer">ONE KEYHOLDER \xB7 NO OWNER UNLOCK EXCEPTION \xB7 LOCAL CLIENT ENFORCEMENT</div>
-        </div>
-        <div id="toast" class="toast hidden" role="status"></div>
-      </section>`;
+      this.root.innerHTML = "<style>" + PANEL_CSS + '</style><section id="window" class="screen"><aside class="sidebar"><div class="brand">' + LOGO + '<div class="brand-copy"><b>Lucy Lock</b><small>Single-key security \xB7 v' + APP_VERSION + '</small></div></div><div class="sidebar-label">CONTROL CENTRE</div><nav class="tabs" aria-label="Lucy Lock sections"><button class="tab active" data-page="home"><span class="tab-icon" aria-hidden="true">\u2302</span><span class="tab-label">Overview</span></button><button class="tab" data-page="locks"><span class="tab-icon" aria-hidden="true">\u25A3</span><span class="tab-label">Locks</span></button><button class="tab" data-page="key"><span class="tab-icon" aria-hidden="true">\u26BF</span><span class="tab-label">Keys &amp; handoffs</span></button><button class="tab" data-page="access"><span class="tab-icon" aria-hidden="true">\u25C8</span><span class="tab-label">Access</span></button><button class="tab" data-page="log"><span class="tab-icon" aria-hidden="true">\u2261</span><span class="tab-label">Audit log</span></button></nav><div class="sidebar-footer"><span class="sidebar-footer-mark" aria-hidden="true">\u25CF</span><div><b>LOCK MANAGER</b><small>Wearer-side controls</small></div></div></aside><section class="workspace"><header class="topbar"><div class="breadcrumb">Lucy Lock <span>/</span> <b id="page-name">Overview</b></div><div class="top-actions"><span class="version-tag">v' + APP_VERSION + '</span><button class="btn secondary exit-button" data-action="exit" type="button">\xD7 <span>' + (this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock") + '</span></button></div></header><main class="content" id="content"></main><footer class="workspace-footer">ONE KEYHOLDER \xB7 NO OWNER UNLOCK EXCEPTION \xB7 LOCAL CLIENT ENFORCEMENT</footer></section><div id="toast" class="toast hidden" role="status"></div></section>';
       document.body.appendChild(this.host);
-      if (!expanded) this.root.querySelector("#window")?.classList.add("min");
       this.root.addEventListener("click", (event) => {
         void this.click(event);
       });
@@ -3041,29 +3113,17 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
         }
       });
       this.disconnects.push(this.integration.network.subscribe(() => this.render()));
-      this.disconnects.push(this.integration.subscribeLocalLockSelection((group) => {
-        this.requestedGroup = group;
-        this.page = "locks";
-        this.mount(true);
-        this.render();
-        this.toast("Lucy Lock selected from the item menu. Enter the sole keyholder member number, then apply.");
-      }));
       this.disconnects.push(this.integration.subscribeStatus((message) => {
         this.toast(message);
         this.render();
       }));
-      this.drag();
       this.render();
     }
-    /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
+    /** Refresh content after data changes or a viewport resize. */
     refresh() {
       this.render();
     }
-    /** Keep a small running indicator after the native Extensions page closes. */
-    minimize() {
-      this.root?.querySelector("#window")?.classList.add("min");
-    }
-    /** Remove the panel and release subscriptions when the Extensions page is closed. */
+    /** Remove the full-screen screen and release screen-scoped subscriptions. */
     unmount() {
       for (const disconnect of this.disconnects.splice(0)) disconnect();
       if (this.toastTimer) window.clearTimeout(this.toastTimer);
@@ -3071,6 +3131,12 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       this.host?.remove();
       this.host = null;
       this.root = null;
+      this.openedFromExtensions = false;
+    }
+    /** Final teardown on pagehide. */
+    dispose() {
+      this.unmount();
+      for (const disconnect of this.persistentDisconnects.splice(0)) disconnect();
     }
     localLocks() {
       return this.feature.listLocks().filter((record) => record.status === "active" || record.status === "quarantined");
@@ -3087,22 +3153,17 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       const wearer = Number(memberText);
       return Number.isSafeInteger(wearer) && group ? this.integration.network.getRemoteLock(wearer, group) : null;
     }
-    renderHeaderStatus() {
-      const status = this.root?.querySelector("#integration-status");
-      if (!status) return;
-      const detail = this.integration.getLastStatus();
-      status.title = detail || "Waiting for Bondage Club integration.";
-      if (this.integration.isReady()) {
-        status.textContent = "\u25CF LIVE GAME INTEGRATION ACTIVE";
-        status.classList.add("ready");
-      } else {
-        status.textContent = detail ? `\u25CF ${detail}` : "\u25CF WAITING FOR BONDAGE CLUB INTEGRATION";
-        status.classList.remove("ready");
-      }
-    }
     render() {
       if (!this.root) return;
-      this.renderHeaderStatus();
+      const pageNames = {
+        home: "Overview",
+        locks: "Locks",
+        key: "Keys & handoffs",
+        access: "Access",
+        log: "Audit log"
+      };
+      const pageName = this.root.querySelector("#page-name");
+      if (pageName) pageName.textContent = pageNames[this.page];
       for (const button of this.root.querySelectorAll("[data-page]")) {
         button.classList.toggle("active", button.dataset.page === this.page);
       }
@@ -3118,28 +3179,30 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
         const runtime = this.runtime.status();
         const active = locks.filter((record) => record.status === "active").length;
         const failedServices = runtime.filter((item) => item.status === "failed");
-        const startupDetail = this.integration.getLastStatus() || failedServices.map((item) => `${item.name}: ${item.error ?? "unknown error"}`).join("; ");
+        const failureDetail = failedServices.map((item) => item.name + ": " + (item.error ?? "unknown error")).join("; ");
         content.innerHTML = `
-        <h2 class="title">Your lock framework</h2>
-        <p class="muted">A live Bondage Club lock with an explicit sole keyholder, wearer-side inventory verification, room messaging and bounded repair handling.</p>
+        <section class="page-intro">
+          <div class="eyebrow">PERSONAL LOCKING</div>
+          <h1 class="title">Your lock overview</h1>
+          <p class="muted">Manage your Lucy Locks, sole keyholders, handoffs and access from one place.</p>
+        </section>
         <div class="cards">
           <div class="metric"><b>${active}</b><small>Active locks on you</small></div>
           <div class="metric"><b>${remote.length}</b><small>Locks in this room</small></div>
-          <div class="metric"><b>${runtime.filter((item) => item.status === "running").length}/${runtime.length}</b><small>Runtime services</small></div>
           <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
         </div>
-        <div class="notice ${this.integration.isReady() ? "success" : "warn"}">
-          <b>${this.integration.isReady() ? "Game hooks are active." : failedServices.length ? "Integration startup failed." : "Integration is not ready."}</b>
-          ${this.integration.isReady() ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected." : esc(startupDetail || "Waiting for Bondage Club's player data and required APIs.")}
+        ${failedServices.length ? `<div class="notice warn"><b>Some services could not start.</b><div>${esc(failureDetail)}</div></div>` : ""}
+        <div class="section">
+          <h3>Current player</h3>
+          <div class="info-card">
+            <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
+            <div class="row"><span class="muted">Room</span><span>${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
+            <div class="row"><span class="muted">ExtensionSettings</span><span>${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
+            <div class="row"><span class="muted">Current owner</span><span>${member(this.adapter.ownerMemberNumber())}</span></div>
+          </div>
         </div>
-        <div class="section"><h3>Current player</h3>
-          <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
-          <div class="row"><span class="muted">Room</span><span>${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
-          <div class="row"><span class="muted">ExtensionSettings</span><span>${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
-          <div class="row"><span class="muted">Current owner</span><span>${member(this.adapter.ownerMemberNumber())}</span></div>
-        </div>
-        <div class="notice">The wearer and BC owner receive no automatic unlock key. Managers can manage access but cannot unlock or transfer the sole key.</div>
-        <p class="muted">Client-side protections can detect and repair many changes while the wearer's Lucy Lock script is running. They are not server-authoritative and cannot prevent a determined user from changing their own browser.</p>`;
+        <div class="notice"><b>Keyholder policy</b><br>The assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Managers can manage access but cannot unlock or transfer the sole key.</div>
+        <p class="muted">Lucy Lock is client-side protection. It can enforce normal game actions while the wearer's mod is running, but it is not server-authoritative.</p>`;
       } else if (this.page === "locks") {
         const available = this.adapter.listEquippedSlots().filter((slot) => !slot.locked);
         content.innerHTML = `
@@ -3310,11 +3373,6 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     async click(event) {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const windowElement = this.root?.querySelector("#window");
-      if (windowElement?.classList.contains("min") && target.closest("#drag") && !target.closest("button")) {
-        windowElement.classList.remove("min");
-        return;
-      }
       const navigation = target.closest("[data-page]");
       if (navigation?.dataset.page) {
         this.page = navigation.dataset.page;
@@ -3324,23 +3382,19 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       const button = target.closest("[data-action]");
       if (!button) return;
       const action = button.dataset.action;
-      if (action === "min") {
-        this.root?.querySelector("#window")?.classList.toggle("min");
-        return;
-      }
-      if (action === "hide") {
-        this.unmount();
+      if (action === "exit") {
+        this.closeScreen();
         return;
       }
       try {
         if (action === "select-local") {
-          this.selected = `local:${button.dataset.id ?? ""}`;
+          this.selected = "local:" + (button.dataset.id ?? "");
           this.page = "access";
         } else if (action === "accept-lock-request") {
           const record = await this.integration.acceptLockRequest(String(button.dataset.id ?? ""));
-          this.selected = `local:${record.id}`;
+          this.selected = "local:" + record.id;
           this.page = "locks";
-          this.toast(`Approved. Member #${record.soleKeyholder} is now the sole keyholder.`);
+          this.toast("Approved. Member #" + record.soleKeyholder + " is now the sole keyholder.");
         } else if (action === "reject-lock-request") {
           if (!this.integration.rejectLockRequest(String(button.dataset.id ?? ""))) {
             throw new Error("That lock request has expired or is no longer available.");
@@ -3370,7 +3424,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
               throw new Error("Manager could not be removed. Only the keyholder or a current manager can edit this list.");
             }
           }
-          this.toast(`Manager ${member(manager)} removed.`);
+          this.toast("Manager " + member(manager) + " removed.");
         }
       } catch (error) {
         this.toast(error instanceof Error ? error.message : String(error));
@@ -3385,31 +3439,6 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       window.clearTimeout(this.toastTimer);
       this.toastTimer = window.setTimeout(() => element.classList.add("hidden"), 5e3);
     }
-    drag() {
-      const header = this.root?.querySelector("#drag");
-      const panel = this.root?.querySelector("#window");
-      if (!header || !panel) return;
-      let start = null;
-      header.addEventListener("pointerdown", (event) => {
-        if (event.target.closest("button")) return;
-        const rect = panel.getBoundingClientRect();
-        start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
-        header.setPointerCapture(event.pointerId);
-      });
-      header.addEventListener("pointermove", (event) => {
-        if (!start) return;
-        panel.style.left = `${Math.max(0, Math.min(innerWidth - 60, start.left + event.clientX - start.x))}px`;
-        panel.style.top = `${Math.max(0, Math.min(innerHeight - 60, start.top + event.clientY - start.y))}px`;
-        panel.style.right = "auto";
-        panel.style.bottom = "auto";
-      });
-      header.addEventListener("pointerup", () => {
-        start = null;
-      });
-      header.addEventListener("pointercancel", () => {
-        start = null;
-      });
-    }
   };
 
   // src/ui/settingsMenu.ts
@@ -3422,74 +3451,31 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       Identifier: "LUCY_LOCK",
       ButtonText: `${APP_NAME} Settings`,
       Image: LUCY_PADLOCK_IMAGE,
-      load: () => panel.mount(true),
-      // BC calls run repeatedly while this preference screen is open. The panel
-      // is DOM-driven, so repainting every frame would reset focused inputs.
-      run: () => void 0,
-      // The panel handles its own Shadow DOM clicks.
+      load: () => panel.openFromExtensions(),
+      // All screen widgets are DOM-driven; they handle their own click events.
+      run: () => panel.run(),
       click: () => void 0,
       resize: () => panel.refresh(),
-      unload: () => panel.minimize(),
+      unload: () => panel.unmount(),
+      // Match Divine's screen flow: the screen's Back button calls
+      // PreferenceSubscreenExtensionsClear() before returning to the list.
       exit: () => false
     });
     registered = true;
     return true;
   }
 
-  // src/ui/startupNotice.ts
-  var noticeHost = null;
-  var dismissedState = null;
-  function showStartupNotice(state, message, openPanel) {
-    if (dismissedState === state) return;
-    if (!document.body) {
-      document.addEventListener("DOMContentLoaded", () => showStartupNotice(state, message, openPanel), { once: true });
-      return;
-    }
-    if (!noticeHost) {
-      noticeHost = document.createElement("div");
-      noticeHost.id = "lucy-lock-startup-notice";
-      const root2 = noticeHost.attachShadow({ mode: "open" });
-      root2.innerHTML = '<style>:host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none}*{box-sizing:border-box}.card{position:fixed;top:18px;right:18px;width:350px;max-width:calc(100vw - 32px);padding:15px 16px;border:1px solid #a84279;border-radius:14px;background:linear-gradient(145deg,#2a1726,#120d17 75%);box-shadow:0 12px 42px #000b;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;pointer-events:auto}.head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mark{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #c86a9d;border-radius:10px;background:#572b46;color:#ffe4f2;font-weight:900;letter-spacing:-1px}.title{color:#ffe1ef;font-size:14px;font-weight:800}.message{margin:0 0 12px;color:#d9bdcd;overflow-wrap:anywhere}.actions{display:flex;justify-content:flex-end;gap:7px}button{border:1px solid #9c4e79;border-radius:8px;padding:7px 12px;background:#552742;color:#ffe6f3;font:700 12px Inter,Segoe UI,Arial,sans-serif;cursor:pointer}button.secondary{background:transparent;border-color:#654458;color:#d7baca}.working .mark{background:#24402e;border-color:#6e9a7a;color:#d5f3dc}.warning .mark{background:#49351e;border-color:#a17a43;color:#ffe0b0}.error .mark{background:#512432;border-color:#b65d75;color:#ffdce4}</style><section class="card" role="status" aria-live="polite"><div class="head"><div class="mark">LL</div><div class="title" id="title"></div></div><p class="message" id="message"></p><div class="actions"><button type="button" class="secondary" id="open" hidden>Open Lucy Lock</button><button type="button" id="close">Close</button></div></section>';
-      document.body.appendChild(noticeHost);
-    }
-    const root = noticeHost.shadowRoot;
-    const card = root?.querySelector(".card");
-    const title = root?.querySelector("#title");
-    const content = root?.querySelector("#message");
-    const close = root?.querySelector("#close");
-    const open = root?.querySelector("#open");
-    if (!root || !card || !title || !content || !close || !open) return;
-    card.className = "card " + state;
-    title.textContent = state === "working" ? "Lucy Lock is working" : state === "error" ? "Lucy Lock could not start" : state === "warning" ? "Lucy Lock needs attention" : state === "starting" ? "Lucy Lock is starting" : "Lucy Lock is loading";
-    content.textContent = message;
-    open.hidden = typeof openPanel !== "function";
-    close.onclick = () => {
-      dismissedState = state;
-      noticeHost?.remove();
-      noticeHost = null;
-    };
-    open.onclick = () => {
-      dismissedState = state;
-      noticeHost?.remove();
-      noticeHost = null;
-      openPanel?.();
-    };
-  }
-
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.8");
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.9");
   function publishStatus(state, message, panel) {
-    const status = {
+    window.LucyLockStatus = {
       version: APP_VERSION,
       state,
       message,
-      ...panel ? { open: () => panel.mount(true) } : {}
+      ...panel ? { open: () => panel.openFromExtensions() } : {}
     };
-    window.LucyLockStatus = status;
-    showStartupNotice(state, message, panel ? () => panel.mount(true) : void 0);
     if (state === "error") console.error("[" + APP_NAME + "] " + message);
     else if (state === "warning") console.warn("[" + APP_NAME + "] " + message);
-    else console.info("[" + APP_NAME + "] " + message);
   }
   async function waitForLoggedInPlayer(adapter) {
     const waitForLogin = globalThis.ServerIsLoggedInAsync;
@@ -3510,17 +3496,19 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     const guarded = window;
     if (guarded[GUARD]) return;
     guarded[GUARD] = true;
-    publishStatus("loading", "The Lucy Lock runtime loaded. Waiting for Bondage Club player data and login.");
+    window.LucyLockStatus = {
+      version: APP_VERSION,
+      state: "loading",
+      message: "Waiting for Bondage Club login."
+    };
     try {
       try {
         registerLucyMod();
-        console.info("[" + APP_NAME + "] Registered with the Bondage Club Mod SDK.");
       } catch (error) {
-        console.error("[" + APP_NAME + "] Early Mod SDK registration failed; will retry after login.", error);
+        console.warn("[" + APP_NAME + "] Early Mod SDK registration failed; will retry after login.", error);
       }
       const adapter = new BondageClubAdapter();
       await waitForLoggedInPlayer(adapter);
-      publishStatus("starting", "Bondage Club player data is ready. Initialising Lucy Lock's native padlock and game hooks.");
       const storage = new StorageManager(preferredStorage());
       const initial = storage.load();
       storage.save(initial);
@@ -3563,7 +3551,6 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
         runtime.register("storage-integrity-watchdog", () => monitor.start());
       }
       const panel = new LucyLockPanel(feature, runtime, adapter, integration);
-      panel.mount(false);
       let preferencesRegistered = false;
       let preferenceError = null;
       const preferenceRegistration = waitForPreferenceRegistrationApi().then(() => {
@@ -3571,55 +3558,40 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
           throw new Error("PreferenceRegisterExtensionSetting was available but Lucy Lock was not registered.");
         }
         preferencesRegistered = true;
-        console.info("[" + APP_NAME + "] Registered in Bondage Club Preferences > Extensions.");
         if (integration.isReady()) {
-          publishStatus(
-            "working",
-            "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
-            panel
-          );
+          publishStatus("ready", "Lucy Lock and its native Extensions screen are registered.", panel);
         }
       }).catch((error) => {
         preferenceError = error instanceof Error ? error.message : String(error);
-        console.error("[" + APP_NAME + "] Could not register the Preferences > Extensions entry.", error);
-        if (integration.isReady()) {
-          publishStatus("warning", "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError, panel);
-        }
+        publishStatus("warning", "Preferences > Extensions registration failed: " + preferenceError, panel);
       });
       window.addEventListener("pagehide", () => {
-        panel.unmount();
+        panel.dispose();
         void runtime.stopAll();
       }, { once: true });
       try {
         await runtime.startAll();
         if (integration.isReady() && preferencesRegistered) {
-          publishStatus(
-            "working",
-            "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
-            panel
-          );
+          publishStatus("ready", "Lucy Lock is ready.", panel);
         } else if (integration.isReady()) {
           publishStatus(
             "warning",
-            preferenceError ? "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError : "The lock engine is active, but Bondage Club's Preferences > Extensions registration API has not appeared yet.",
+            preferenceError ? "The lock engine is active, but Extensions registration failed: " + preferenceError : "The lock engine is active; Bondage Club's Extensions registration API has not appeared yet.",
             panel
           );
         } else {
           const failed = runtime.status().filter((item) => item.status === "failed").map((item) => item.name + ": " + (item.error ?? "unknown error")).join("; ");
           publishStatus("error", failed || "Lucy Lock did not finish starting its Bondage Club integration.", panel);
         }
-        console.info("[" + APP_NAME + "] " + APP_VERSION + " startup services finished.");
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         const failures = runtime.status().filter((item) => item.status === "failed").map((item) => item.name + ": " + (item.error ?? "unknown error")).join("; ");
         publishStatus("error", failures || detail, panel);
-        console.error("[" + APP_NAME + "] Startup finished with one or more failed services.", error);
       }
       void preferenceRegistration;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       publishStatus("error", "Lucy Lock boot failed: " + detail);
-      console.error("[" + APP_NAME + "] Boot failed.", error);
     }
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
