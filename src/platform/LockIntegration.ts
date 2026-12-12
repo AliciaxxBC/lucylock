@@ -549,6 +549,13 @@ export class LockIntegration {
       return next(args);
     });
 
+    // Keep the native item menu in step with the remote-consent rule.
+    hookGameFunctionIfAvailable("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
+      const [target, item] = args;
+      if (item?.Asset?.Name === LUCY_PADLOCK_ASSET && !this.canRequestRemoteLock(target)) return;
+      return next(args);
+    });
+
     // Match Divine's guard: BC's permission-toggle UI must not mutate
     // permissions for the synthetic padlock asset.
     hookGameFunctionIfAvailable("InventoryTogglePermission", HookPriority.ADD_BEHAVIOR, (args, next) => {
