@@ -8,7 +8,7 @@ const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.me
 test('main userscript installs on Bondage Club and loads a JavaScript-hosted runtime', () => {
   assert.ok(loader.includes('// @name         Lucy Lock'));
   assert.ok(loader.includes('// @namespace    https://github.com/AliciaxxBC/lucylock'));
-  assert.ok(loader.includes('// @version      0.2.9'));
+  assert.ok(loader.includes('// @version      0.3.0'));
 
   const expectedMatches = [
     'https://bondageprojects.elementfx.com/*',
