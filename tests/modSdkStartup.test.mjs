@@ -34,6 +34,8 @@ test('the actual padlock asset is registered before integration API preflight', 
   assert.match(asset, /did not register the LucyLock ItemMisc asset/);
   assert.match(asset, /IsLock: true/);
   assert.match(asset, /InventoryAdd\(game\.Player, LUCY_PADLOCK_ASSET, "ItemMisc"\)/);
+  assert.doesNotMatch(asset, /console\.info/);
+  assert.doesNotMatch(integration, /console\.info/);
 });
 
 test('the checked-in Lucy lock image is included in the browser bundle', () => {
