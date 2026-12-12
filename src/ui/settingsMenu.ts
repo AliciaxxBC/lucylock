@@ -4,7 +4,7 @@ import type { LucyLockPanel } from "./panel.js";
 
 let registered = false;
 
-/** Mirrors Divine Padlock's native Bondage Club Preferences > Extensions registration. */
+/** Native Bondage Club Extensions registration; the opened screen is a full-screen DOM workspace. */
 export function registerSettingsMenu(panel: LucyLockPanel): boolean {
   if (registered) return true;
   const register = (globalThis as any).PreferenceRegisterExtensionSetting;
@@ -14,14 +14,14 @@ export function registerSettingsMenu(panel: LucyLockPanel): boolean {
     Identifier: "LUCY_LOCK",
     ButtonText: `${APP_NAME} Settings`,
     Image: LUCY_PADLOCK_IMAGE,
-    load: () => panel.mount(true),
-    // BC calls run repeatedly while this preference screen is open. The panel
-    // is DOM-driven, so repainting every frame would reset focused inputs.
-    run: () => undefined,
-    // The panel handles its own Shadow DOM clicks.
+    load: () => panel.openFromExtensions(),
+    // All screen widgets are DOM-driven; they handle their own click events.
+    run: () => panel.run(),
     click: () => undefined,
     resize: () => panel.refresh(),
-    unload: () => panel.minimize(),
+    unload: () => panel.unmount(),
+    // Match Divine's screen flow: the screen's Back button calls
+    // PreferenceSubscreenExtensionsClear() before returning to the list.
     exit: () => false
   });
   registered = true;
