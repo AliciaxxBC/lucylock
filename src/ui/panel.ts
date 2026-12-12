@@ -33,35 +33,84 @@ export class LucyLockPanel {
     private readonly runtime: RuntimeManager,
     private readonly adapter: BondageClubAdapter,
     private readonly integration: LockIntegration
-  ) {}
+  ) {
+    // Listen for the native padlock picker even while the settings screen is closed.
+    this.persistentDisconnects.push(this.integration.subscribeLocalLockSelection(group => {
+      this.openedFromExtensions = false;
+      this.requestedGroup = group;
+      this.page = "locks";
+      this.mount();
+      this.render();
+      this.toast("Lucy Lock selected. Choose the sole keyholder and apply the lock.");
+    }));
+  }
 
-  mount(expanded = true): void {
+  /** Open the same full-screen extension workspace used by Divine Padlock. */
+  openFromExtensions(): void {
+    this.openedFromExtensions = true;
+    this.mount();
+    this.render();
+  }
+
+  /** The screen uses DOM controls; native canvas frame/click callbacks are intentionally no-ops. */
+  run(): void {}
+
+  /** Close the screen and return to Bondage Club's Extensions list, as Divine does. */
+  closeScreen(): void {
+    const returnToExtensions = this.openedFromExtensions;
+    this.openedFromExtensions = false;
+    this.unmount();
+    if (!returnToExtensions) return;
+
+    const clear = (globalThis as any).PreferenceSubscreenExtensionsClear;
+    if (typeof clear === "function") {
+      try {
+        const result = clear.call(globalThis);
+        if (result && typeof result.catch === "function") {
+          result.catch((error: unknown) => console.warn("[Lucy Lock] Could not return to the Extensions list.", error));
+        }
+      } catch (error) {
+        console.warn("[Lucy Lock] Could not return to the Extensions list.", error);
+      }
+    } else {
+      console.warn("[Lucy Lock] Bondage Club did not expose PreferenceSubscreenExtensionsClear().");
+    }
+  }
+
+  mount(): void {
     if (this.host) {
-      if (expanded) this.root?.querySelector("#window")?.classList.remove("min");
+      this.render();
       return;
     }
     if (!document.body) return;
     this.host = document.createElement("div");
     this.host.id = "lucy-lock-root";
     this.root = this.host.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>${PANEL_CSS}</style>
-      <section id="window">
-        <header id="drag">${LOGO}<div class="brand"><b>Lucy's Lock</b><small>Single-key security · v${APP_VERSION}</small></div>
-          <div class="actions-head"><button class="icon" data-action="min" aria-label="Minimise">−</button><button class="icon" data-action="hide" aria-label="Close panel">×</button></div>
-        </header>
-        <div class="body">
-          <div class="status" id="integration-status">● STARTING BONDAGE CLUB INTEGRATION</div>
-          <nav class="tabs">
-            <button class="tab active" data-page="home">Home</button><button class="tab" data-page="locks">Locks</button>
-            <button class="tab" data-page="key">Key</button><button class="tab" data-page="access">Access</button><button class="tab" data-page="log">Log</button>
-          </nav>
-          <main class="content" id="content"></main>
-          <div class="footer">ONE KEYHOLDER · NO OWNER UNLOCK EXCEPTION · LOCAL CLIENT ENFORCEMENT</div>
-        </div>
-        <div id="toast" class="toast hidden" role="status"></div>
-      </section>`;
+    this.root.innerHTML = "<style>" + PANEL_CSS + "</style>" +
+      '<section id="window" class="screen">' +
+        '<aside class="sidebar">' +
+          '<div class="brand">' + LOGO + '<div class="brand-copy"><b>Lucy Lock</b><small>Single-key security · v' + APP_VERSION + '</small></div></div>' +
+          '<div class="sidebar-label">CONTROL CENTRE</div>' +
+          '<nav class="tabs" aria-label="Lucy Lock sections">' +
+            '<button class="tab active" data-page="home"><span class="tab-icon" aria-hidden="true">⌂</span><span class="tab-label">Overview</span></button>' +
+            '<button class="tab" data-page="locks"><span class="tab-icon" aria-hidden="true">▣</span><span class="tab-label">Locks</span></button>' +
+            '<button class="tab" data-page="key"><span class="tab-icon" aria-hidden="true">⚿</span><span class="tab-label">Keys &amp; handoffs</span></button>' +
+            '<button class="tab" data-page="access"><span class="tab-icon" aria-hidden="true">◈</span><span class="tab-label">Access</span></button>' +
+            '<button class="tab" data-page="log"><span class="tab-icon" aria-hidden="true">≡</span><span class="tab-label">Audit log</span></button>' +
+          '</nav>' +
+          '<div class="sidebar-footer"><span class="sidebar-footer-mark" aria-hidden="true">●</span><div><b>LOCK MANAGER</b><small>Wearer-side controls</small></div></div>' +
+        '</aside>' +
+        '<section class="workspace">' +
+          '<header class="topbar"><div class="breadcrumb">Lucy Lock <span>/</span> <b id="page-name">Overview</b></div>' +
+            '<div class="top-actions"><span class="version-tag">v' + APP_VERSION + '</span>' +
+            '<button class="btn secondary exit-button" data-action="exit" type="button">× <span>Back to Extensions</span></button></div>' +
+          '</header>' +
+          '<main class="content" id="content"></main>' +
+          '<footer class="workspace-footer">ONE KEYHOLDER · NO OWNER UNLOCK EXCEPTION · LOCAL CLIENT ENFORCEMENT</footer>' +
+        '</section>' +
+        '<div id="toast" class="toast hidden" role="status"></div>' +
+      '</section>';
     document.body.appendChild(this.host);
-    if (!expanded) this.root.querySelector("#window")?.classList.add("min");
     this.root.addEventListener("click", event => { void this.click(event); });
     this.root.addEventListener("submit", event => { void this.submit(event); });
     this.root.addEventListener("change", event => {
@@ -72,32 +121,19 @@ export class LucyLockPanel {
       }
     });
     this.disconnects.push(this.integration.network.subscribe(() => this.render()));
-    this.disconnects.push(this.integration.subscribeLocalLockSelection(group => {
-      this.requestedGroup = group;
-      this.page = "locks";
-      this.mount(true);
-      this.render();
-      this.toast("Lucy Lock selected from the item menu. Enter the sole keyholder member number, then apply.");
-    }));
     this.disconnects.push(this.integration.subscribeStatus(message => {
       this.toast(message);
       this.render();
     }));
-    this.drag();
     this.render();
   }
 
-  /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
+  /** Refresh content after data changes or a viewport resize. */
   refresh(): void {
     this.render();
   }
 
-  /** Keep a small running indicator after the native Extensions page closes. */
-  minimize(): void {
-    this.root?.querySelector("#window")?.classList.add("min");
-  }
-
-  /** Remove the panel and release subscriptions when the Extensions page is closed. */
+  /** Remove the full-screen screen and release screen-scoped subscriptions. */
   unmount(): void {
     for (const disconnect of this.disconnects.splice(0)) disconnect();
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
@@ -105,6 +141,13 @@ export class LucyLockPanel {
     this.host?.remove();
     this.host = null;
     this.root = null;
+    this.openedFromExtensions = false;
+  }
+
+  /** Final teardown on pagehide. */
+  dispose(): void {
+    this.unmount();
+    for (const disconnect of this.persistentDisconnects.splice(0)) disconnect();
   }
 
   private localLocks(): LocalRecord[] {
