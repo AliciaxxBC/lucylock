@@ -78,37 +78,41 @@ export class LockIntegration {
   async start(): Promise<() => void> {
     if (this.started) return () => this.stop();
     await this.adapter.waitForPlayer();
-    const game = globalThis as any;
-    for (const [name, value] of [
-      ["InventoryLock", game.InventoryLock],
-      ["InventoryUnlock", game.InventoryUnlock],
-      ["InventoryGet", game.InventoryGet],
-      ["InventoryAdd", game.InventoryAdd],
-      ["AssetAdd", game.AssetAdd],
-      ["AssetGroupGet", game.AssetGroupGet],
-      ["ItemPropertiesCompress", game.ItemPropertiesCompress],
-      ["ItemPropertiesDecompress", game.ItemPropertiesDecompress],
-      ["ValidationSanitizeLock", game.ValidationSanitizeLock],
-      ["ValidationSanitizeProperties", game.ValidationSanitizeProperties],
-      ["InventoryIsPermissionBlocked", game.InventoryIsPermissionBlocked],
-      ["ServerBundledItemToAppearanceItem", game.ServerBundledItemToAppearanceItem],
-      ["ChatRoomRegisterMessageHandler", game.ChatRoomRegisterMessageHandler],
-      ["ChatRoomSync", game.ChatRoomSync],
-      ["ServerSend", game.ServerSend],
-      ["CommandExecute", game.CommandExecute],
-      ["ChatRoomSafewordRevert", game.ChatRoomSafewordRevert],
-      ["ChatRoomSafewordRelease", game.ChatRoomSafewordRelease]
-    ] as const) {
-      if (typeof value !== "function") throw new Error(`Bondage Club API ${name} is unavailable.`);
-    }
-
-    if (typeof game.InventoryRemoveItems !== "function" && typeof game.InventoryRemove !== "function") {
-      throw new Error("Bondage Club item-removal APIs are unavailable; Lucy Lock cannot install its removal guard.");
-    }
-
     registerLucyMod();
     try {
+      // As in Divine, make the custom padlock a real BC asset before installing
+      // the protection hooks. Asset registration has its own readiness wait.
       await registerLucyPadlockAsset();
+      console.info("[Lucy Lock] Native ItemMisc padlock asset registered.");
+
+      const game = globalThis as any;
+      for (const [name, value] of [
+        ["InventoryLock", game.InventoryLock],
+        ["InventoryUnlock", game.InventoryUnlock],
+        ["InventoryGet", game.InventoryGet],
+        ["InventoryAdd", game.InventoryAdd],
+        ["AssetAdd", game.AssetAdd],
+        ["AssetGroupGet", game.AssetGroupGet],
+        ["ItemPropertiesCompress", game.ItemPropertiesCompress],
+        ["ItemPropertiesDecompress", game.ItemPropertiesDecompress],
+        ["ValidationSanitizeLock", game.ValidationSanitizeLock],
+        ["ValidationSanitizeProperties", game.ValidationSanitizeProperties],
+        ["InventoryIsPermissionBlocked", game.InventoryIsPermissionBlocked],
+        ["ServerBundledItemToAppearanceItem", game.ServerBundledItemToAppearanceItem],
+        ["ChatRoomRegisterMessageHandler", game.ChatRoomRegisterMessageHandler],
+        ["ChatRoomSync", game.ChatRoomSync],
+        ["ServerSend", game.ServerSend],
+        ["CommandExecute", game.CommandExecute],
+        ["ChatRoomSafewordRevert", game.ChatRoomSafewordRevert],
+        ["ChatRoomSafewordRelease", game.ChatRoomSafewordRelease]
+      ] as const) {
+        if (typeof value !== "function") throw new Error(`Bondage Club API ${name} is unavailable.`);
+      }
+
+      if (typeof game.InventoryRemoveItems !== "function" && typeof game.InventoryRemove !== "function") {
+        throw new Error("Bondage Club item-removal APIs are unavailable; Lucy Lock cannot install its removal guard.");
+      }
+
       this.installHooks();
       this.network.start();
       this.installNetworkHandlers();
@@ -139,7 +143,14 @@ export class LockIntegration {
       this.setStatus("Bondage Club integration is active. Inventory lock checks and room messaging are running.");
       return () => this.stop();
     } catch (error) {
+      // A failed integration must not erase the Installed Mods entry. Clean up
+      // partial hooks first, then restore the metadata-only SDK registration.
       this.stop();
+      try {
+        registerLucyMod();
+      } catch (registrationError) {
+        console.error("[Lucy Lock] Could not retain the Installed Mods entry after integration startup failed.", registrationError);
+      }
       throw error;
     }
   }
@@ -535,6 +546,13 @@ export class LockIntegration {
         // The wearer still has to approve before the lock is applied.
         return !this.canRequestRemoteLock(target);
       }
+      return next(args);
+    });
+
+    // Match Divine's guard: BC's permission-toggle UI must not mutate
+    // permissions for the synthetic padlock asset.
+    hookGameFunctionIfAvailable("InventoryTogglePermission", HookPriority.ADD_BEHAVIOR, (args, next) => {
+      if (args[0]?.Asset?.Name === LUCY_PADLOCK_ASSET) return undefined;
       return next(args);
     });
 
