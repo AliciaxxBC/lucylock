@@ -7,9 +7,11 @@ const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.me
 
 test('main userscript installs on Bondage Club and updates from the main branch', () => {
   assert.match(loader, /@name\s+Lucy Lock\b/);
-  assert.match(loader, /@version\s+0\.2\.2/);
+  assert.match(loader, /@version\s+0\.2\.3/);
   assert.match(loader, /@include\s+\/\^https:/);
-  assert.match(loader, /@exclude\s+\*:\/\*\/changelog\.html\*/);
+  assert.ok(loader.split(/\r?\n/).some(line =>
+    line.trim().startsWith("// @exclude") && line.includes("*://*/changelog.html*")
+  ));
   assert.match(loader, /@inject-into\s+page/);
   assert.match(loader, /@grant\s+none/);
   assert.match(loader, /@updateURL\s+https:\/\/raw\.githubusercontent\.com\/AliciaxxBC\/lucylock\/main\/lucy-lock\.user\.js/);

@@ -8,7 +8,16 @@ import { LockNetwork } from "./LockNetwork.js";
 import { BC_BASE_LOCK, isLucyItem, LUCY_PADLOCK_ASSET, markLucyItem, registerLucyPadlockAsset, unmarkLucyItem } from "./LucyAsset.js";
 import { hookGameFunction, hookGameFunctionIfAvailable, HookPriority, registerLucyMod, unloadLucyMod } from "./ModHooks.js";
 
-interface PendingApply { group: string; keyholder: number; }
+interface PendingApply { group: string; keyholder: number; appliedBy: number; }
+export interface PendingLockRequest {
+  requestId: string;
+  requesterMemberNumber: number;
+  requesterName: string;
+  itemGroup: string;
+  itemName: string;
+  receivedAt: number;
+  expiresAt: number;
+}
 interface TamperWindow { repairs: number[]; cooldownUntil: number; }
 
 const WATCHDOG_INTERVAL_MS = 2_000;
@@ -17,6 +26,8 @@ const WATCHDOG_WINDOW_MS = 60_000;
 const WATCHDOG_MAX_REPAIRS = 3;
 const WATCHDOG_COOLDOWN_MS = 30_000;
 const SELF_SYNC_SUPPRESSION_MS = 2_500;
+const LOCK_REQUEST_TTL_MS = 90_000;
+const LOCK_REQUEST_LIMIT = 12;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -30,6 +41,8 @@ export class LockIntegration {
   readonly network: LockNetwork;
   private readonly messaging: HiddenMessaging;
   private pendingApply: PendingApply | null = null;
+  private readonly pendingLockRequests = new Map<string, PendingLockRequest>();
+  private readonly outgoingLockRequests = new Map<string, { wearerMemberNumber: number; expiresAt: number }>();
   private internalDepth = 0;
   private serverSyncDepth = 0;
   private safewordDepth = 0;
@@ -103,6 +116,7 @@ export class LockIntegration {
       // Recover an interrupted apply before discarding stale drafts. If the
       // item was physically locked before the browser closed, preserve and
       // activate its record rather than leaving an untracked native lock.
+      await this.recoverOrphanedLucyLocks();
       await this.recoverInterruptedDrafts();
 
       this.started = true;
@@ -134,18 +148,82 @@ export class LockIntegration {
     this.heartbeat = null;
     for (const unsubscribe of this.packetUnsubscribers.splice(0)) unsubscribe();
     this.network.stop();
+    this.pendingLockRequests.clear();
+    this.outgoingLockRequests.clear();
     unloadLucyMod();
     this.started = false;
   }
 
-  async createLock(group: string, keyholder: number): Promise<LockRecord> {
+  listPendingLockRequests(): PendingLockRequest[] {
+    const now = Date.now();
+    for (const [id, request] of this.pendingLockRequests) {
+      if (request.expiresAt <= now) this.pendingLockRequests.delete(id);
+    }
+    return [...this.pendingLockRequests.values()].sort((a, b) => a.receivedAt - b.receivedAt);
+  }
+
+  async acceptLockRequest(requestId: string): Promise<LockRecord> {
+    const request = this.pendingLockRequests.get(requestId);
+    if (!request) throw new Error("That lock request has expired or is no longer available.");
+    if (request.expiresAt <= Date.now()) {
+      this.pendingLockRequests.delete(requestId);
+      throw new Error("That lock request has expired.");
+    }
+
+    this.pendingLockRequests.delete(requestId);
+    try {
+      // The wearer applies the native lock locally. Accepting the request
+      // explicitly assigns the sole key to the person who requested it.
+      const record = await this.createLock(request.itemGroup, request.requesterMemberNumber, request.requesterMemberNumber);
+      this.messaging.send("lock:result", {
+        requestId,
+        forMember: request.requesterMemberNumber,
+        ok: true,
+        message: `Lucy Lock was approved. You are the sole keyholder for ${request.itemName}.`
+      }, request.requesterMemberNumber);
+      this.setStatus(`Approved ${request.requesterName}'s request. They are now the sole keyholder.`);
+      return record;
+    } catch (error) {
+      this.messaging.send("lock:result", {
+        requestId,
+        forMember: request.requesterMemberNumber,
+        ok: false,
+        message: error instanceof Error ? error.message : String(error)
+      }, request.requesterMemberNumber);
+      throw error;
+    }
+  }
+
+  rejectLockRequest(requestId: string): boolean {
+    const request = this.pendingLockRequests.get(requestId);
+    if (!request) return false;
+    this.pendingLockRequests.delete(requestId);
+    this.messaging.send("lock:result", {
+      requestId,
+      forMember: request.requesterMemberNumber,
+      ok: false,
+      message: "The wearer declined your Lucy Lock request."
+    }, request.requesterMemberNumber);
+    this.setStatus(`Declined ${request.requesterName}'s Lucy Lock request.`);
+    return true;
+  }
+
+  async createLock(group: string, keyholder: number, appliedBy?: number): Promise<LockRecord> {
     if (!this.started) throw new Error("Lucy Lock's Bondage Club integration is not ready yet.");
     if (this.pendingApply) throw new Error("Another Lucy Lock application is already in progress.");
     const wearer = this.adapter.playerMemberNumber();
     const owner = this.adapter.ownerMemberNumber();
+    const applier = appliedBy ?? wearer;
     if (!wearer) throw new Error("Bondage Club did not provide the current member number.");
     if (!isValidMemberNumber(keyholder) || keyholder === wearer) throw new Error("Choose another valid member number as the sole keyholder.");
+    if (!isValidMemberNumber(applier) || applier === owner) throw new Error("The Bondage Club owner cannot apply Lucy Lock or receive its single key.");
     if (owner !== null && keyholder === owner) throw new Error("The Bondage Club owner cannot be assigned the Lucy Lock key.");
+    if (applier !== wearer) {
+      const requester = this.findRoomCharacter(applier);
+      if (!requester || requester?.CanInteract?.() !== true || this.isOwnerOfTarget(applier, (globalThis as any).Player)) {
+        throw new Error("The original requester is no longer eligible to receive this Lucy Lock key.");
+      }
+    }
     if (this.feature.listLocks().some(record => record.itemGroup === group && record.status !== "released")) {
       throw new Error("A Lucy Lock record already exists for that body slot.");
     }
@@ -156,14 +234,14 @@ export class LockIntegration {
       ownerMemberNumber: owner,
       itemGroup: group,
       itemName: snapshot.name,
-      appliedBy: wearer,
+      appliedBy: applier,
       soleKeyholder: keyholder,
       itemSnapshot: snapshot
     };
     const draft = await this.feature.createDraft(input);
-    this.pendingApply = { group, keyholder };
+    this.pendingApply = { group, keyholder, appliedBy: applier };
     try {
-      this.adapter.applyLucyLock(group, keyholder);
+      this.adapter.applyLucyLock(group, keyholder, applier);
       this.selfSyncSuppressionUntil = Date.now() + SELF_SYNC_SUPPRESSION_MS;
       const lockedSnapshot = this.adapter.snapshotLockedItem(group);
       await this.feature.updateDraftSnapshot(draft.id, wearer, lockedSnapshot);
@@ -217,6 +295,64 @@ export class LockIntegration {
       throw error;
     } finally {
       this.pendingApply = null;
+    }
+  }
+
+  /**
+   * Rebuild a missing registry entry from the BC-synchronised item marker.
+   * This specifically covers ExtensionSettings/localStorage deletion followed
+   * by a reload: the item remains marked Lucy-owned even if both registries
+   * have been cleared. It cannot help if the marker or userscript is removed.
+   */
+  private async recoverOrphanedLucyLocks(): Promise<void> {
+    const wearer = this.adapter.playerMemberNumber();
+    if (!wearer) throw new Error("Cannot recover Lucy Lock markers without a valid player identity.");
+
+    const knownGroups = new Set(this.feature.listLocks().map(record => record.itemGroup));
+    for (const slot of this.adapter.listEquippedSlots()) {
+      if (knownGroups.has(slot.group)) continue;
+      const read = this.adapter.readSlot(slot.group);
+      if (!read.ok) continue;
+      const item = read.item;
+      if (!item || item.Property?.LucyLock !== true || item.Property?.LockedBy !== BC_BASE_LOCK) continue;
+
+      const keyholder = item.Property?.LockMemberNumber;
+      if (!validMember(keyholder) || keyholder === wearer) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} has an invalid keyholder. The item was left untouched for manual recovery.`);
+        continue;
+      }
+
+      const owner = this.adapter.ownerMemberNumber();
+      if (owner !== null && keyholder === owner) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} names the current Bondage Club owner as keyholder. Lucy did not recreate an owner key.`);
+        continue;
+      }
+
+      const markerApplier = item.Property?.LucyAppliedBy;
+      const appliedBy = validMember(markerApplier) ? markerApplier : keyholder;
+      let snapshot;
+      try {
+        snapshot = this.adapter.snapshotLockedItem(slot.group);
+      } catch (error) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} was found, but its item snapshot could not be rebuilt: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+
+      try {
+        const draft = await this.feature.createDraft({
+          wearerMemberNumber: wearer,
+          ownerMemberNumber: owner,
+          itemGroup: slot.group,
+          itemName: snapshot.name,
+          appliedBy,
+          soleKeyholder: keyholder,
+          itemSnapshot: snapshot
+        });
+        const recovered = await this.feature.activate(draft.id, wearer);
+        this.setStatus(`Recovered Lucy Lock on ${slot.group} from the Bondage Club item marker. Sole keyholder: #${recovered.soleKeyholder}.`);
+      } catch (error) {
+        this.setStatus(`Lucy Lock marker recovery for ${slot.group} failed; the native lock was left in place: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 
@@ -283,6 +419,73 @@ export class LockIntegration {
     return sent;
   }
 
+  private findRoomCharacter(memberNumber: number): any | null {
+    const characters = (globalThis as any).ChatRoomCharacter;
+    if (!Array.isArray(characters)) return null;
+    return characters.find((character: any) => character?.MemberNumber === memberNumber) ?? null;
+  }
+
+  /** A remote application is only a request. The wearer must explicitly approve it. */
+  private canRequestRemoteLock(target: any): boolean {
+    const me = this.adapter.playerMemberNumber();
+    const targetMember = target?.MemberNumber;
+    if (!this.started || !me || !this.adapter.isInRoom() || !this.adapter.playerCanInteract()
+      || !target || target?.IsPlayer?.() || !validMember(targetMember) || targetMember === me) return false;
+    const roomTarget = this.findRoomCharacter(targetMember);
+    if (!roomTarget || this.isOwnerOfTarget(me, roomTarget)) return false;
+    return true;
+  }
+
+  private sendRemoteLockRequest(target: any, itemOrGroup: any): void {
+    if (!this.canRequestRemoteLock(target)) {
+      this.setStatus("Lucy Lock can only be requested for another eligible member in the current room.");
+      return;
+    }
+    const group = typeof itemOrGroup === "string" ? itemOrGroup : itemOrGroup?.Asset?.Group?.Name;
+    if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) {
+      this.setStatus("Lucy Lock could not identify the selected item slot.");
+      return;
+    }
+    const item: any = typeof itemOrGroup === "string"
+      ? (globalThis as any).InventoryGet?.(target, group)
+      : itemOrGroup;
+    if (!item?.Asset?.Name || item.Asset.Group?.Name !== group
+      || item.Property?.LockedBy || item.Property?.Effect?.includes?.("Lock")) {
+      this.setStatus("Lucy Lock requests are only available for a currently worn, unlocked item.");
+      return;
+    }
+
+    const requestId = (globalThis as any).crypto?.randomUUID?.();
+    const wearer = target.MemberNumber;
+    const me = this.adapter.playerMemberNumber();
+    if (typeof requestId !== "string" || !me) {
+      this.setStatus("A secure request ID or player identity was unavailable; no lock request was sent.");
+      return;
+    }
+    const now = Date.now();
+    for (const [id, pending] of this.outgoingLockRequests) {
+      if (pending.expiresAt <= now) this.outgoingLockRequests.delete(id);
+    }
+    if (this.outgoingLockRequests.size >= LOCK_REQUEST_LIMIT) {
+      this.setStatus("Too many Lucy Lock requests are pending. Wait for an existing request to finish or expire.");
+      return;
+    }
+    this.outgoingLockRequests.set(requestId, {
+      wearerMemberNumber: wearer,
+      expiresAt: now + LOCK_REQUEST_TTL_MS
+    });
+    const sent = this.messaging.send("lock:request", {
+      requestId,
+      wearerMemberNumber: wearer,
+      itemGroup: group,
+      itemName: String(item.Asset.Name).slice(0, 120)
+    }, wearer);
+    if (!sent) this.outgoingLockRequests.delete(requestId);
+    this.setStatus(sent
+      ? `Lucy Lock request sent to member #${wearer}. They must approve it before any lock is applied; approval gives you the single key.`
+      : "Lucy Lock could not send the request. Both players must be in the same room with Lucy Lock running.");
+  }
+
   private installHooks(): void {
     // These are essential protections, not optional UI polish. Register the
     // official safeword bypass before the command/removal guards so every
@@ -301,7 +504,13 @@ export class LockIntegration {
       const lockName = typeof lock === "string" ? lock : lock?.Asset?.Name;
       if (lockName !== LUCY_PADLOCK_ASSET) return next(args);
       const group = typeof itemOrGroup === "string" ? itemOrGroup : itemOrGroup?.Asset?.Group?.Name;
-      if (!target?.IsPlayer?.() || !this.pendingApply || this.pendingApply.group !== group) return undefined;
+      if (!target?.IsPlayer?.()) {
+        // Never mutate another character's appearance locally. Send a request
+        // to the wearer and wait for their explicit acceptance instead.
+        this.sendRemoteLockRequest(target, itemOrGroup);
+        return undefined;
+      }
+      if (!this.pendingApply || this.pendingApply.group !== group) return undefined;
       args[2] = BC_BASE_LOCK;
       args[3] = this.pendingApply.keyholder;
       const result = next(args);
@@ -309,6 +518,7 @@ export class LockIntegration {
       if (item) {
         item.Property ??= {};
         item.Property.LockMemberNumber = this.pendingApply.keyholder;
+        item.Property.LucyAppliedBy = this.pendingApply.appliedBy;
         markLucyItem(item);
       }
       return result;
@@ -317,7 +527,10 @@ export class LockIntegration {
     hookGameFunction("InventoryIsPermissionBlocked", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const [target, assetName] = args;
       if (assetName === LUCY_PADLOCK_ASSET) {
-        return !target?.IsPlayer?.() || !this.pendingApply;
+        if (target?.IsPlayer?.()) return !this.pendingApply;
+        // A private consent request replaces local remote-appearance edits.
+        // The wearer still has to approve before the lock is applied.
+        return !this.canRequestRemoteLock(target);
       }
       return next(args);
     });
@@ -344,7 +557,9 @@ export class LockIntegration {
       }
       if (!this.canUnlockAsCurrentPlayer(target, record)) {
         const actor = this.adapter.playerMemberNumber();
-        if (target?.IsPlayer?.() && actor) void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected");
+        if (target?.IsPlayer?.() && actor && !String(record.id).startsWith("marker:")) {
+          void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected").catch(() => undefined);
+        }
         return undefined;
       }
       const result = next(args);
@@ -372,14 +587,22 @@ export class LockIntegration {
   private installAppearanceHooks(): void {
     hookGameFunction("ItemPropertiesCompress", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const result = next(args);
-      if (result && isRecord(result) && isLucyItem(args[0])) result.LucyLock = true;
+      if (result && isRecord(result) && isLucyItem(args[0])) {
+        result.LucyLock = true;
+        const appliedBy = Number(args[0]?.Property?.LucyAppliedBy);
+        if (Number.isSafeInteger(appliedBy) && appliedBy > 0) result.LucyAppliedBy = appliedBy;
+      }
       return result;
     });
 
     hookGameFunction("ItemPropertiesDecompress", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const [item, properties] = args;
       const result = next(args);
-      if (item?.Property && item.Property.LockedBy === BC_BASE_LOCK && isRecord(properties) && properties.LucyLock === true) markLucyItem(item);
+      if (item?.Property && item.Property.LockedBy === BC_BASE_LOCK && isRecord(properties) && properties.LucyLock === true) {
+        const appliedBy = Number(properties.LucyAppliedBy);
+        if (Number.isSafeInteger(appliedBy) && appliedBy > 0) item.Property.LucyAppliedBy = appliedBy;
+        markLucyItem(item);
+      }
       return result;
     });
 
@@ -614,6 +837,60 @@ export class LockIntegration {
   }
 
   private installNetworkHandlers(): void {
+    this.listen("lock:request", (data, sender) => {
+      const actor = sender?.MemberNumber;
+      const requestId = data.requestId;
+      const wearer = this.adapter.playerMemberNumber();
+      const group = data.itemGroup;
+      const itemName = data.itemName;
+      if (typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(requestId)
+        || data.wearerMemberNumber !== wearer || !validMember(actor) || actor === wearer
+        || sender?.IsPlayer?.() || sender?.CanInteract?.() !== true
+        || typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)
+        || typeof itemName !== "string" || itemName.length < 1 || itemName.length > 120) return;
+      const requester = this.findRoomCharacter(actor);
+      if (!requester || this.isOwnerOfTarget(actor, (globalThis as any).Player)
+        || actor === this.adapter.ownerMemberNumber() || this.pendingLockRequests.has(requestId)
+        || this.pendingLockRequests.size >= LOCK_REQUEST_LIMIT) return;
+      const slot = this.adapter.readSlot(group);
+      if (!slot.ok || !slot.item || slot.item.Asset?.Name !== itemName
+        || slot.item.Property?.LockedBy || slot.item.Property?.Effect?.includes?.("Lock")) {
+        this.messaging.send("lock:result", {
+          requestId, forMember: actor, ok: false,
+          message: "The selected item is no longer available or is already locked."
+        }, actor);
+        return;
+      }
+      let requesterName = String(requester.Name ?? `Member #${actor}`);
+      try {
+        const nickname = (globalThis as any).CharacterNickname?.(requester);
+        if (typeof nickname === "string" && nickname.trim()) requesterName = nickname.trim();
+      } catch { /* The member number remains a reliable fallback. */ }
+      const receivedAt = Date.now();
+      this.pendingLockRequests.set(requestId, {
+        requestId,
+        requesterMemberNumber: actor,
+        requesterName: requesterName.slice(0, 80),
+        itemGroup: group,
+        itemName,
+        receivedAt,
+        expiresAt: receivedAt + LOCK_REQUEST_TTL_MS
+      });
+      this.setStatus(`${requesterName} requested Lucy Lock for ${itemName}. Approve the request in the Locks page to give them the single key.`);
+    });
+
+    this.listen("lock:result", (data, sender) => {
+      const requestId = data.requestId;
+      const me = this.adapter.playerMemberNumber();
+      const senderMember = sender?.MemberNumber;
+      if (typeof requestId !== "string" || !validMember(senderMember) || !me
+        || data.forMember !== me || this.outgoingLockRequests.get(requestId)?.wearerMemberNumber !== senderMember
+        || (this.outgoingLockRequests.get(requestId)?.expiresAt ?? 0) <= Date.now()
+        || typeof data.ok !== "boolean" || typeof data.message !== "string") return;
+      this.outgoingLockRequests.delete(requestId);
+      this.setStatus(data.message.slice(0, 240));
+    });
+
     this.listen("handoff:offer", async (data, sender) => {
       const actor = sender?.MemberNumber;
       const target = data.targetMemberNumber;
@@ -725,19 +1002,73 @@ export class LockIntegration {
     });
   }
 
+  private markerRecord(target: any, group: string, item: any): any | null {
+    const wearer = target?.MemberNumber;
+    const keyholder = item?.Property?.LockMemberNumber;
+    if (!validMember(wearer) || !validMember(keyholder) || keyholder === wearer
+      || item?.Property?.LucyLock !== true || item?.Property?.LockedBy !== BC_BASE_LOCK
+      || typeof item?.Asset?.Name !== "string") return null;
+
+    const owner = target?.IsPlayer?.() ? this.adapter.ownerMemberNumber() : target?.Ownership?.MemberNumber;
+    const appliedBy = validMember(item.Property.LucyAppliedBy) ? item.Property.LucyAppliedBy : keyholder;
+    return {
+      id: `marker:${wearer}:${group}`,
+      wearerMemberNumber: wearer,
+      ownerMemberNumber: validMember(owner) ? owner : null,
+      itemGroup: group,
+      itemName: item.Asset.Name,
+      appliedBy,
+      soleKeyholder: keyholder,
+      managers: [],
+      status: "active",
+      revision: 0,
+      pendingHandoff: null,
+      itemSnapshot: null
+    };
+  }
+
+  /** A BC-synced item marker remains enforceable even when both Lucy registries are missing. */
+  private markerRecordsForCharacter(target: any): any[] {
+    if (!target || !validMember(target.MemberNumber)) return [];
+    const items: any[] = target.IsPlayer?.()
+      ? this.adapter.listEquippedSlots().map(slot => this.adapter.getSlot(slot.group)).filter(Boolean)
+      : (Array.isArray(target.Appearance) ? target.Appearance : []);
+    const records: any[] = [];
+    for (const item of items) {
+      const group = item?.Asset?.Group?.Name;
+      if (typeof group !== "string") continue;
+      const record = this.markerRecord(target, group, item);
+      if (record) records.push(record);
+    }
+    return records;
+  }
+
   private recordsForCharacter(target: any): any[] {
     if (!target) return [];
-    if (target.IsPlayer?.()) return this.feature.listLocks().filter(record => record.status === "active" || record.status === "quarantined");
-    const member = target.MemberNumber;
-    return validMember(member) ? this.network.getRemoteLocks().filter(record => record.wearerMemberNumber === member) : [];
+    const registered = target.IsPlayer?.()
+      ? this.feature.listLocks().filter(record => record.status === "active" || record.status === "quarantined")
+      : this.network.getRemoteLocks().filter(record => record.wearerMemberNumber === target.MemberNumber);
+    const groups = new Set(registered.map(record => record.itemGroup));
+    return [
+      ...registered,
+      ...this.markerRecordsForCharacter(target).filter(record => !groups.has(record.itemGroup))
+    ];
   }
 
   private recordFor(target: any, group: string | null | undefined): any | null {
     if (!target || !group) return null;
-    if (target.IsPlayer?.()) return this.feature.listLocks().find(record => record.itemGroup === group
-      && (record.status === "active" || record.status === "quarantined")) ?? null;
-    const member = target.MemberNumber;
-    return validMember(member) ? this.network.getRemoteLock(member, group) : null;
+    const registered = target.IsPlayer?.()
+      ? this.feature.listLocks().find(record => record.itemGroup === group
+        && (record.status === "active" || record.status === "quarantined"))
+      : (validMember(target.MemberNumber) ? this.network.getRemoteLock(target.MemberNumber, group) : null);
+    if (registered) return registered;
+
+    const item = target.IsPlayer?.()
+      ? this.adapter.getSlot(group)
+      : (Array.isArray(target.Appearance)
+        ? target.Appearance.find((entry: any) => entry?.Asset?.Group?.Name === group)
+        : (globalThis as any).InventoryGet?.(target, group));
+    return this.markerRecord(target, group, item);
   }
 
   private canUnlockAsCurrentPlayer(target: any, record: any): boolean {

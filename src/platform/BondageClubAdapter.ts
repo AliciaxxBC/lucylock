@@ -20,6 +20,7 @@ function stripLucyLockProperties(properties: Record<string, unknown>): Record<st
   delete result.LockedBy;
   delete result.LockMemberNumber;
   delete result.LucyLock;
+  delete result.LucyAppliedBy;
   if (Array.isArray(result.Effect)) result.Effect = result.Effect.filter(value => value !== "Lock");
   return result;
 }
@@ -135,7 +136,7 @@ export class BondageClubAdapter {
     return snapshot;
   }
 
-  applyLucyLock(group: string, keyholder: MemberNumber): void {
+  applyLucyLock(group: string, keyholder: MemberNumber, appliedBy: MemberNumber = keyholder): void {
     const player = this.game.Player;
     const item = this.getSlot(group);
     if (!player || !item) throw new Error(`The item in ${group} is no longer equipped.`);
@@ -149,6 +150,7 @@ export class BondageClubAdapter {
     locked.Property ??= {};
     locked.Property.LockedBy = BC_BASE_LOCK;
     locked.Property.LockMemberNumber = keyholder;
+    locked.Property.LucyAppliedBy = appliedBy;
     locked.Property.Effect = [...new Set([...(locked.Property.Effect ?? []), "Lock"])];
     markLucyItem(locked);
     this.validateLockedItem(locked, keyholder);
@@ -228,7 +230,7 @@ export class BondageClubAdapter {
     } catch { return false; }
   }
 
-  restoreLockedItem(record: { itemGroup: string; itemName: string; soleKeyholder: number; itemSnapshot: SavedItemSnapshot | null }): boolean {
+  restoreLockedItem(record: { itemGroup: string; itemName: string; soleKeyholder: number; appliedBy?: MemberNumber; itemSnapshot: SavedItemSnapshot | null }): boolean {
     const snapshot = record.itemSnapshot;
     if (!snapshot) return false;
     const player = this.game.Player;
@@ -247,6 +249,9 @@ export class BondageClubAdapter {
     restored.Property ??= {};
     restored.Property.LockedBy = BC_BASE_LOCK;
     restored.Property.LockMemberNumber = record.soleKeyholder;
+    if (Number.isSafeInteger(record.appliedBy) && Number(record.appliedBy) > 0) {
+      restored.Property.LucyAppliedBy = record.appliedBy;
+    }
     restored.Property.Effect = [...new Set([...(restored.Property.Effect ?? []), "Lock"])];
     markLucyItem(restored);
     this.validateLockedItem(restored, record.soleKeyholder);

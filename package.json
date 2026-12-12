@@ -1,6 +1,6 @@
 {
   "name": "lucy-lock",
-  "version": "0.2.0",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "description": "A modular local-first locking mod for Bondage Club.",

@@ -85,3 +85,31 @@ test('adapter distinguishes an unavailable slot API from a genuinely missing ite
   game.InventoryGet = () => null;
   assert.deepEqual(adapter.inspectLock(record), { available: true, intact: false });
 });
+
+test('adapter records the applier independently from the sole keyholder', () => {
+  const { game } = makeGame();
+  const adapter = new BondageClubAdapter(game);
+  adapter.applyLucyLock('ItemTorso', 200, 250);
+  const item = adapter.getSlot('ItemTorso');
+  assert.equal(item.Property.LockMemberNumber, 200);
+  assert.equal(item.Property.LucyAppliedBy, 250);
+
+  const snapshot = adapter.snapshotLockedItem('ItemTorso');
+  assert.equal(snapshot.property.LucyAppliedBy, undefined);
+});
+
+test('adapter preserves applier identity when rebuilding a locked item', () => {
+  const { game } = makeGame();
+  const adapter = new BondageClubAdapter(game);
+  const snapshot = adapter.snapshotItem('ItemTorso');
+  adapter.applyLucyLock('ItemTorso', 200, 250);
+  const record = {
+    itemGroup: 'ItemTorso',
+    itemName: 'Harness',
+    soleKeyholder: 200,
+    appliedBy: 250,
+    itemSnapshot: snapshot
+  };
+  assert.equal(adapter.restoreLockedItem(record), true);
+  assert.equal(adapter.getSlot('ItemTorso').Property.LucyAppliedBy, 250);
+});

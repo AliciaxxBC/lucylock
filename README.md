@@ -1,48 +1,49 @@
 # Lucy Lock
 
-**Lucy Lock** is a modular, local-first locking mod for Bondage Club. Version **0.2.0** connects the first foundation to Bondage Club's R134-style inventory, lock, appearance, command and hidden room-message APIs.
+**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.3**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
 
-The project is intentionally organised so that core policy stays separate from game integration. New lock features should be added under `src/features/`, pure rules under `src/core/`, and any new Bondage Club hooks inside `src/platform/`.
+The architecture separates policy from game integration: pure permission and registry rules live under `src/core/`, feature services under `src/features/`, Bondage Club hooks and adapters under `src/platform/`, and the Shadow DOM interface under `src/ui/`.
 
-## Included in 0.2.0
+## Included in 0.2.3
 
-- **Live inventory lock integration:** registers a custom pink Lucy Lock item in `ItemMisc`, applies it to an equipped item using a native `ExclusivePadlock` base lock, and persists the item snapshot and one designated keyholder.
-- **Single-keyholder policy:** only the explicitly assigned keyholder may unlock. The wearer cannot unlock their own Lucy Lock. The Bondage Club owner is excluded from keyholder assignment, unlock, handoff and management; ownership checks are also re-evaluated at the time of sensitive actions.
-- **Accepted handoffs:** the current keyholder sends a private room invitation; only the invited member can accept; the native lock's `LockMemberNumber` is changed with the registry; the old key remains in force until the wearer confirms and saves the transfer.
-- **Permission management:** the wearer, sole keyholder and named managers can manage the permitted settings. Managers never gain an unlock key or handoff authority. The wearer can configure their own lock without receiving a key.
-- **Removal/tamper guards:** hooks cover unlock UI and execution, item removal/replacement, appearance bundles, direct item/appearance packets, release helpers and lock-removal chat commands. Targeted commands against other identified room members are not indiscriminately blocked.
-- **Inventory reconciliation:** compares the live item and its saved snapshot, restores a tampered/missing item after a short grace period, and uses bounded retries and cooldowns instead of an infinite restore loop.
-- **Official safeword support:** Lucy's guards stand aside while Bondage Club runs its own safeword functions. Records for items actually unlocked or removed by the official safeword are retired, so the watchdog does not put those items back.
-- **Room state and handoffs:** hidden room packets publish sanitised lock snapshots, invitations and responses. Expired remote snapshots and stale/replayed lock revisions are rejected.
-- **Persistence and audit:** Bondage Club `ExtensionSettings` plus a local-storage mirror, versioned/sanitised state, backup copy, SHA-256 integrity monitoring and a hash-linked event log.
-- **Pink interface:** Shadow DOM panel with Home, Locks, Key, Access and Log pages, original temporary logo, draggable/minimisable layout and status notices.
+- **Native padlock asset:** registers a custom Lucy Lock item in `ItemMisc` and applies Bondage Club's native `ExclusivePadlock` base lock.
+- **Sole-keyholder policy:** the assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Current ownership is rechecked at sensitive actions rather than trusting only the owner recorded when the lock was created.
+- **Two application paths:** the wearer can apply Lucy Lock to their own worn item and assign a keyholder, or another room member can request that Lucy Lock be applied. Remote requests are private and do not alter another character's appearance locally.
+- **Explicit wearer approval:** accepting a request applies the lock on the wearer's own client and assigns the requester the sole key. Requests expire and can be declined; no lock is applied before approval.
+- **Applier identity:** the original applier is kept separately from the native lock keyholder and preserved through BC item-property compression/decompression.
+- **Key handoffs:** the current sole keyholder can invite another eligible member; the new holder must accept and the wearer's client commits the handoff. The current key remains active until the transfer is accepted.
+- **Native Extensions entry:** Lucy Lock registers in Bondage Club's Preferences > Extensions page through `PreferenceRegisterExtensionSetting`, using the same lifecycle callback pattern as Divine Padlock.
+- **Removal/tamper guards:** hooks cover unlock UI and execution, item removal/replacement, appearance bundles, direct item/appearance packets, release helpers and lock-removal chat commands.
+- **Registry-loss recovery:** at startup Lucy checks for the BC-synchronised `LucyLock` item marker. If the registry entry is missing but the item marker and native lock remain, it rebuilds a record and item snapshot. Enforcement hooks also recognise marked Lucy items if a registry entry cannot be reconstructed.
+- **Bounded inventory reconciliation:** saved item snapshots can be restored after persistent mismatches, with a grace period, repair limit and cooldown rather than an infinite repair loop.
+- **Official safeword support:** Lucy's guards stand aside while Bondage Club runs its own safeword functions. Items actually released by the official safeword are retired from Lucy's registry and are not put back by the watchdog.
+- **Storage and audit:** Bondage Club `ExtensionSettings` plus a browser local-storage mirror/backup, versioned state, integrity monitoring and a hash-linked event log.
+- **Pink interface:** Shadow DOM panel with Home, Locks, Key, Access and Log pages.
 
-## Current limitations
+## Security model and limitations
 
-This version has passed local TypeScript and mocked API tests, but it has **not yet been manually exercised inside a live Bondage Club browser session**. It must still be tested in-game for asset registration, actual lock/unlock behaviour, appearance-update ordering, safeword behaviour and two-client handoffs before it should be treated as release-ready. The integration checks the R134 API surface used by the current Divine Padlock implementation; future Bondage Club changes may require adapter updates.
+Lucy Lock is a **client-side mod, not a server-authoritative security feature**. It can enforce its rules against normal game UI/API actions while the wearer's Lucy Lock script is running. It cannot stop the wearer from disabling or modifying their own userscript, changing JavaScript state, replacing game code, or altering data that the game client controls.
 
-The project remains client-side. A player who controls their browser can stop or modify the userscript, change memory/local storage, or manipulate client-side network calls. Redundant state, hooks, reconciliation and audit history raise the effort and visibility of casual tampering, but cannot provide server-authoritative enforcement.
+The BC-synchronised item marker provides a second recovery signal: deleting Lucy's ExtensionSettings/localStorage registry alone should not automatically erase the lock's identity if the marked item remains in the character's appearance. On startup, Lucy attempts to reconstruct the missing record from that marker. If someone also removes or falsifies the item marker, alters the native item properties, or prevents Lucy from running, client-only enforcement can still be defeated. This raises the effort required for casual tampering; it does not make the lock unbreakable.
 
-## Development structure
+The official Bondage Club safeword remains an intentional safety boundary and is never blocked. A release must never be presented as impossible in every circumstance.
 
-```text
-assets/
-  lucy-lock.svg
-src/
-  core/                         # Permission rules, registry, snapshots and audit
-  features/                     # Feature registration and padlock service
-  platform/                     # Bondage Club adapter, asset, hooks and messaging
-  runtime/                      # Service lifecycle and tamper watchdog
-  storage/                      # ExtensionSettings, mirror, backup and sanitisation
-  ui/                           # Pink Shadow-DOM interface
-  index.ts                      # Application startup
-scripts/
-  build.mjs                     # Browser bundle build
- tests/                         # Pure rules and mocked integration tests
- lucy-lock.user.js              # Tampermonkey loader
-```
+## Live-game verification still required
 
-## Development checks
+Automated tests and a successful build do not prove that the game behaves exactly as expected. Before release, test the following with two separate BC accounts in a live R134 browser session:
+
+1. Lucy Lock appears in Preferences > Extensions and its settings panel opens/closes correctly.
+2. The Lucy Lock item appears in the padlock menu on the wearer's item and on an eligible room member's item while the requester can interact.
+3. Selecting Lucy Lock on another member sends a private request only; it does not directly edit the target's appearance.
+4. The wearer can approve or decline; approval applies the item on the wearer's client and assigns the requester the single key.
+5. The keyholder can unlock; the wearer and current BC owner cannot use normal unlock/removal paths.
+6. Handoffs, expired requests, disconnects, stale room packets, appearance updates and item repair behave correctly.
+7. Clearing only one storage location, and then both Lucy registry locations while leaving the BC item marker intact, triggers marker recovery on reload.
+8. The official BC safeword still releases the lock and Lucy records the release without restoring it.
+
+The repository's automated checks use mocked Bondage Club APIs. The application flow and marker-recovery path have not yet been manually exercised in a live game session.
+
+## Development
 
 Node.js 22 or newer is recommended.
 
@@ -51,18 +52,16 @@ npm install
 npm run check
 ```
 
-`npm run check` runs TypeScript validation, the automated test suite and the browser IIFE bundle build. The generated userscript payload is `dist/bundle.js`.
+`npm run check` runs TypeScript validation, the automated Node test suite and the browser bundle build. The generated payload is `dist/bundle.js`.
 
 ## Installation
 
-The development userscript is `lucy-lock.user.js`. Install it in Violentmonkey or Tampermonkey from the raw file on the `foundation/0.1.0` branch:
+After this development branch is merged and its CI-tested bundle is published, install the main-branch loader in Violentmonkey or Tampermonkey:
 
-`https://raw.githubusercontent.com/AliciaxxBC/lucylock/foundation/0.1.0/lucy-lock.user.js`
+`https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js`
 
-The loader fetches `dist/bundle.js` from that same branch. GitHub Actions publishes the browser bundle only after dependency installation, TypeScript validation, the automated tests and the browser build all succeed. The loader requests the current bundle when a matching Bondage Club page opens, so a successful development build is picked up without reinstalling the userscript.
-
-This is a development loader, not a production release. The mod has not yet been manually verified in a live Bondage Club session; do not treat a successful automated build as proof of in-game correctness. The production loader should be switched to `main` only after review, live testing and a successful production deployment.
+The loader fetches `dist/bundle.js` from the main branch, so subsequent tested updates can be delivered without reinstalling the userscript. Do not treat this development branch as a live-tested release.
 
 ## Reference and attribution
 
-The architecture was reviewed against [Divine Padlock](https://github.com/Stro0dle/divine-padlock), particularly its separation of pure permission rules, feature registration, state sanitisation, appearance reconciliation, bounded anti-cheat restoration and explicit single-key consent flow. Divine Padlock is GPL-3.0-or-later. Lucy Lock is a fresh implementation of high-level design ideas; no Divine Padlock source files or implementation code were copied. See `NOTICE.md`.
+The architecture was reviewed against [Divine Padlock](https://github.com/Stro0dle/divine-padlock), particularly its separation of pure permission rules, feature registration, state sanitisation, appearance reconciliation, bounded anti-cheat restoration and native Extensions-page registration. Divine Padlock is GPL-3.0-or-later. Lucy Lock is a fresh implementation of high-level design ideas; no Divine Padlock source files or implementation code were copied. See `NOTICE.md`.

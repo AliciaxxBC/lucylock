@@ -65,10 +65,25 @@ export class LucyLockPanel {
     this.disconnects.push(this.integration.network.subscribe(() => this.render()));
     this.disconnects.push(this.integration.subscribeStatus(message => {
       this.toast(message);
-      this.renderHeaderStatus();
+      this.render();
     }));
     this.drag();
     this.render();
+  }
+
+  /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
+  refresh(): void {
+    this.render();
+  }
+
+  /** Remove the panel and release subscriptions when the Extensions page is closed. */
+  unmount(): void {
+    for (const disconnect of this.disconnects.splice(0)) disconnect();
+    if (this.toastTimer) window.clearTimeout(this.toastTimer);
+    this.toastTimer = 0;
+    this.host?.remove();
+    this.host = null;
+    this.root = null;
   }
 
   private localLocks(): LocalRecord[] {
@@ -113,6 +128,7 @@ export class LucyLockPanel {
 
     const locks = this.localLocks();
     const remote = this.remoteLocks();
+    const pendingRequests = this.integration.listPendingLockRequests();
     const selectedLocal = this.selected.startsWith("local:") ? this.findLocal(this.selected.slice(6)) : null;
     const selectedRemote = this.findRemote(this.selected);
     const me = this.adapter.playerMemberNumber();
@@ -145,7 +161,21 @@ export class LucyLockPanel {
       const available = this.adapter.listEquippedSlots().filter(slot => !slot.locked);
       content.innerHTML = `
         <h2 class="title">Apply a Lucy Lock</h2>
-        <p class="muted">Choose an item currently worn by you and the one member who will hold its key. The wearer creates and owns the lock record.</p>
+        <p class="muted">Choose an item currently worn by you and the one member who will hold its key. You can also approve an application request from someone in the room.</p>
+        <div class="section">
+          <h3>Incoming application requests</h3>
+          <p class="muted">Approving a request applies the lock on your client and gives the requester the single key. Nothing is applied before you approve.</p>
+          ${pendingRequests.map(request => `<div class="item">
+            <div class="row"><b>${esc(request.itemName)}</b><span class="pill warning">Awaiting approval</span></div>
+            <div class="row"><span class="muted">Requested by</span><span>${esc(request.requesterName)} · ${member(request.requesterMemberNumber)}</span></div>
+            <div class="row"><span class="muted">Slot</span><span>${esc(request.itemGroup)}</span></div>
+            <div class="row"><span class="muted">Expires</span><span>${new Date(request.expiresAt).toLocaleTimeString()}</span></div>
+            <div class="row">
+              <button class="btn" data-action="accept-lock-request" data-id="${esc(request.requestId)}">Approve & give key</button>
+              <button class="btn secondary" data-action="reject-lock-request" data-id="${esc(request.requestId)}">Decline</button>
+            </div>
+          </div>`).join("") || `<div class="empty">No incoming Lucy Lock requests.</div>`}
+        </div>
         <form class="section form" data-form="create">
           <div class="field full"><label>Currently worn, unlocked item</label>
             <select name="group" required ${available.length ? "" : "disabled"}>
@@ -309,8 +339,7 @@ export class LucyLockPanel {
     const action = button.dataset.action;
     if (action === "min") { this.root?.querySelector("#window")?.classList.toggle("min"); return; }
     if (action === "hide") {
-      for (const disconnect of this.disconnects.splice(0)) disconnect();
-      this.host?.remove(); this.host = null; this.root = null;
+      this.unmount();
       return;
     }
 
@@ -318,6 +347,16 @@ export class LucyLockPanel {
       if (action === "select-local") {
         this.selected = `local:${button.dataset.id ?? ""}`;
         this.page = "access";
+      } else if (action === "accept-lock-request") {
+        const record = await this.integration.acceptLockRequest(String(button.dataset.id ?? ""));
+        this.selected = `local:${record.id}`;
+        this.page = "locks";
+        this.toast(`Approved. Member #${record.soleKeyholder} is now the sole keyholder.`);
+      } else if (action === "reject-lock-request") {
+        if (!this.integration.rejectLockRequest(String(button.dataset.id ?? ""))) {
+          throw new Error("That lock request has expired or is no longer available.");
+        }
+        this.toast("Lucy Lock request declined.");
       } else if (action === "unlock") {
         const record = this.integration.network.getRemoteLock(Number(button.dataset.wearer), String(button.dataset.group ?? ""));
         if (!record || !this.integration.requestUnlock(record)) {
