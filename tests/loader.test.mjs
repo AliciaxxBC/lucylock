@@ -9,7 +9,7 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.match(loader, /@name\s+Lucy Lock\b/);
   assert.match(loader, /@version\s+0\.2\.4/);
   assert.match(loader, /@include\s+\/\^https:/);
-  const includeLine = loader.split(/\\r?\\n/).find(line => line.trim().startsWith('// @include'));
+  const includeLine = loader.split(/\r?\n/).find(line => line.trim().startsWith('// @include'));
   assert.ok(includeLine, 'userscript include rule must exist');
   const includeLiteral = includeLine.match(/\\/.*\\/([a-z]*)$/);
   assert.ok(includeLiteral, 'userscript include rule must be a regular expression');
