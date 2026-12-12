@@ -5,7 +5,7 @@
 import { LIMITS } from "@/config";
 import { isPenaltyMinutes } from "./timerRules";
 import { isCombinationType } from "./combination";
-import { isBaseLock, isKeyHolderRole, isRemoteRole } from "./roles";
+import { isBaseLock, isKeyHolderRole, isPutRole, isRemoteRole } from "./roles";
 import { sanitizeMemberNumbers, sanitizeNote } from "./updates";
 import { publicConfig } from "./syncGroups";
 import { sanitizeStrictState } from "./strict";
