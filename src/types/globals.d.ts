@@ -15,3 +15,8 @@ interface ItemProperties {
     /** Lucy Lock marker; our hooks keep it through bundles. */
     LucyLock?: boolean
 }
+
+declare module "*.svg" {
+    const dataUrl: string;
+    export default dataUrl;
+}
