@@ -128,6 +128,9 @@ export class LockIntegration {
       hookGameFunction("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
         const result = this.runServerSync(() => next(args));
         return Promise.resolve(result).then(async value => {
+          // BC can populate the local appearance after the first startup pass.
+          // Re-scan markers after a room sync so late-arriving items are recovered.
+          await this.recoverOrphanedLucyLocks();
           await this.reconcileLocal(null, true);
           this.network.publishLocal();
           return value;
