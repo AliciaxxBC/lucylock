@@ -11,7 +11,7 @@ import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 import { registerSettingsMenu } from "./ui/settingsMenu.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.5");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.6");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 const PREFERENCE_API_WAIT_MS = 15_000;
@@ -120,11 +120,14 @@ async function boot(): Promise<void> {
     console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
   }
 
-  // Keep the floating panel as a fallback only when this BC client does not
-  // expose or accept the native Extensions registration.
+  // Keep a small, clickable status badge visible so a successful userscript
+  // load is distinguishable from a fully working game integration. The native
+  // Extensions entry expands the same panel when the user opens its settings.
+  panel.mount(!extensionMenuRegistered);
   if (!extensionMenuRegistered) {
-    console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the fallback panel.`);
-    panel.mount();
+    console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the diagnostic panel.`);
+  } else {
+    console.info(`[${APP_NAME}] Startup indicator mounted; open Preferences > Extensions > Lucy Lock Settings for the full panel.`);
   }
 
   window.addEventListener("pagehide", () => {
