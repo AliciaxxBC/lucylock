@@ -64,3 +64,17 @@ test('login readiness follows Divine and does not expire while the player is sti
   assert.doesNotMatch(adapter, /Player\.ExtensionSettings && this\.game\.LZString/);
   assert.match(entry, /ServerIsLoggedInAsync/);
 });
+
+
+test('self padlock selection is not blocked by Divine-external CanInteract gating', async () => {
+  const localStart = integration.indexOf('private canSelectLocalLock(target: any)');
+  const remoteStart = integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)');
+  const remoteEnd = integration.indexOf('private canSelectLocalLock(target: any)');
+  assert.ok(localStart >= 0 && remoteStart > 0 && localStart > remoteStart);
+  const remoteEligibility = integration.slice(remoteStart, localStart);
+  const localEligibility = integration.slice(localStart, integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart) > localStart
+    ? integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart)
+    : integration.indexOf('private installHooks()', localStart));
+  assert.match(remoteEligibility, /playerCanInteract\(\)/);
+  assert.doesNotMatch(localEligibility, /playerCanInteract\(\)|CanInteract/);
+});
