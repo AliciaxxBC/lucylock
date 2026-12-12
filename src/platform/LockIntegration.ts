@@ -459,9 +459,9 @@ export class LockIntegration {
       if (assetName === LUCY_PADLOCK_ASSET) {
         if (target?.IsPlayer?.()) return !this.pendingApply;
         if (!this.canRequestRemoteLock(target)) return true;
-        // Preserve Bondage Club's own interaction restrictions as an
-        // additional gate; the request itself still requires wearer consent.
-        return next(args) === true;
+        // A private consent request replaces local remote-appearance edits.
+        // The wearer still has to approve before the lock is applied.
+        return !this.canRequestRemoteLock(target);
       }
       return next(args);
     });
