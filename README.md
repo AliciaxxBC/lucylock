@@ -1,13 +1,13 @@
 # Lucy Lock
 
-**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.7**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
+**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.8**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
 
 The architecture separates policy from game integration: pure permission and registry rules live under `src/core/`, feature services under `src/features/`, Bondage Club hooks and adapters under `src/platform/`, and the Shadow DOM interface under `src/ui/`.
 
-## Included in 0.2.7
+## Included in 0.2.8
 
 - **Native padlock asset:** registers Lucy Lock as an `IsLock` asset in `ItemMisc`, adds it to the player's `ItemMisc` inventory so it appears in the native padlock picker, and applies Bondage Club's native `ExclusivePadlock` base lock. The checked-in `assets/lucy-lock.svg` is bundled as a data URL for native lock previews and the Extensions icon. Selecting Lucy Lock from your own item's lock menu opens the Lucy panel with that item preselected, so you can enter its sole keyholder before applying.
-- **Pre-login mod registration:** registers through the Bondage Club Mod SDK during userscript boot, before waiting for player data. The SDK exposes this metadata through `window.bcModSdk.getModsInfo()`; the SDK itself does not create an Installed Mods screen. After login, a small clickable status badge remains visible even when the full panel is closed.
+- **Pre-login mod registration:** registers through the Bondage Club Mod SDK during userscript boot, before waiting for player data. The SDK exposes this metadata through `window.bcModSdk.getModsInfo()`; the SDK itself does not create an Installed Mods screen. A dismissible startup notice reports whether the runtime actually initialized, and a clickable status badge remains visible after login even when the full panel is closed.
 - **Verified asset startup:** creates the native padlock before checking the remaining integration APIs, verifies it can be retrieved from `AssetGet`, refreshes its display name after text rebuilds and supplies a custom preview icon/tooltip.
 - **Sole-keyholder policy:** the assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Current ownership is rechecked at sensitive actions rather than trusting only the owner recorded when the lock was created.
 - **Two application paths:** the wearer can apply Lucy Lock to their own worn item and assign a keyholder, or another room member can request that Lucy Lock be applied. Remote requests are private and do not alter another character's appearance locally.
@@ -62,7 +62,7 @@ Install the main-branch loader in Violentmonkey or Tampermonkey:
 
 `https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js`
 
-The loader fetches `dist/bundle.js` from the main branch. The `Lucy Lock checks` workflow typechecks, tests and builds the bundle, then commits the tested build to `main`; subsequent tested updates are delivered without reinstalling the userscript. The bundle is served directly from GitHub, so GitHub Pages does not need to be enabled.
+The loader fetches `dist/bundle.js` from the main branch through jsDelivr, which serves it as JavaScript rather than using GitHub's raw text endpoint. It retries download failures and displays a visible error notice if the runtime cannot be fetched. The `Lucy Lock checks` workflow typechecks, tests and builds the bundle, then commits the tested build to `main`; subsequent tested updates are delivered without reinstalling the userscript. The bundle is served directly from GitHub, so GitHub Pages does not need to be enabled.
 
 ## Reference and attribution
 
