@@ -1,7 +1,7 @@
 # Lucy Lock — Project Status and Development Plan
 
 **Reviewed:** 12 December 2026  
-**Development version:** 0.2.4  
+**Development version:** 0.2.5  
 **Repository:** [AliciaxxBC/lucylock](https://github.com/AliciaxxBC/lucylock)  
 **Reference implementation:** [Stro0dle/divine-padlock](https://github.com/Stro0dle/divine-padlock)
 
@@ -90,11 +90,19 @@ The implementation is intentionally split between pure rules and Bondage Club in
 
 The core permission model already rejects the wearer and BC owner as ordinary sole-key unlockers. Dynamic checks also re-evaluate current ownership at sensitive actions. The new remote request path rejects a requester who is the wearer's owner, and it rejects the current owner as a sole-key assignment. The new item marker fallback uses the current target owner when the normal registry record is missing.
 
-### 6. CI baseline failure — addressed in code, pipeline pending
+### 7. CI baseline failure — addressed in code, pipeline pending
 
-The latest main-branch CI run at audit time failed one of 38 tests: a regular expression in `tests/loader.test.mjs` did not match the literal `*://*/changelog.html*` userscript exclusion, although the metadata line was present. The other 37 tests passed. The assertion has been changed to inspect the actual metadata line, and the loader version assertion has been moved to 0.2.4.
+The latest main-branch CI run at audit time failed one of 38 tests: a regular expression in `tests/loader.test.mjs` did not match the literal `*://*/changelog.html*` userscript exclusion, although the metadata line was present. The other 37 tests passed. The assertion has been changed to inspect the actual metadata line, and the loader version assertion has been moved to 0.2.5.
 
 New mocked/static checks were added for the native Extensions registration, remote request/approval wiring, applier marker preservation and registry-loss recovery.
+
+### 6. Pre-login Installed Mods registration and native asset visibility — addressed in 0.2.5
+
+**Finding:** Lucy previously registered with the Bondage Club Mod SDK only after `Player.MemberNumber` and `Player.ExtensionSettings` were ready. Divine registers its mod metadata synchronously in its bootstrap before waiting for login. Lucy also ran strict integration API validation before attempting to register its custom `ItemMisc` asset, so a missing optional/late game API could prevent the lock asset from being registered at all.
+
+**Change:** Lucy now registers its Mod SDK metadata during userscript boot, before the player-data wait, and uses the same CommonJS/default-export resolver and `registerMod({ name, fullName, version, repository })` shape as Divine. Integration startup now registers and verifies the native `LucyLock` asset before validating the other required APIs. It keeps the Installed Mods metadata entry if later integration startup fails, reports the failing service and reason, restores the asset description after text builds, and adds preview-icon/tooltip and inventory-permission-toggle hooks following Divine's approach.
+
+**Still to verify:** The Installed Mods entry must be observed on the actual pre-login screen, and the Lucy padlock must be visible in the correct lock-choice menu after login. Automated checks only verify the startup ordering and hook wiring; they do not prove the live BC screen renders the asset.
 
 ## Feature goals and staged roadmap
 
@@ -107,6 +115,8 @@ New mocked/static checks were added for the native Extensions registration, remo
 - [x] Local lock record, item snapshot, backup and audit trail.
 - [x] Hidden room messaging, remote snapshots and key handoffs.
 - [x] Native Preferences > Extensions registration.
+- [x] Pre-login Bondage Club Mod SDK registration for Installed Mods.
+- [x] Asset-first startup, post-AssetAdd verification, and Divine-style padlock preview/permission hooks.
 - [x] Remote lock request with explicit wearer approval.
 - [x] Applier identity marker and item restoration preservation.
 - [x] Missing registry recovery from BC-synchronised item marker.
