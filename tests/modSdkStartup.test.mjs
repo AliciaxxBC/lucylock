@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = async path => readFile(new URL(path, import.meta.url), 'utf8');
-const [entry, sdk, integration, asset, runtime, adapter] = await Promise.all([
+const [entry, sdk, integration, asset, runtime, adapter, build] = await Promise.all([
   read('../src/index.ts'),
   read('../src/platform/ModHooks.ts'),
   read('../src/platform/LockIntegration.ts'),
   read('../src/platform/LucyAsset.ts'),
   read('../src/runtime/RuntimeManager.ts'),
-  read('../src/platform/BondageClubAdapter.ts')
+  read('../src/platform/BondageClubAdapter.ts'),
+  read('../scripts/build.mjs')
 ]);
 
 test('Lucy registers with the BC Mod SDK before waiting for player login', () => {
@@ -29,6 +30,13 @@ test('the actual padlock asset is registered before integration API preflight', 
   assert.ok(preflight > assetRegistration, 'asset registration must not be skipped by later API validation');
   assert.match(asset, /AssetGet\("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET\)/);
   assert.match(asset, /did not register the LucyLock ItemMisc asset/);
+  assert.match(asset, /IsLock: true/);
+  assert.doesNotMatch(asset, /InventoryAdd/);
+});
+
+test('the checked-in Lucy lock image is included in the browser bundle', () => {
+  assert.match(asset, /\.\.\/\.\.\/assets\/lucy-lock\.svg/);
+  assert.match(build, /loader:\s*\{\s*"\.svg":\s*"dataurl"\s*\}/);
 });
 
 test('padlock display methods follow Divine for descriptions, preview icons, and permission toggles', () => {
