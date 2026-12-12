@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = async path => readFile(new URL(path, import.meta.url), 'utf8');
-const [entry, sdk, integration, asset, runtime] = await Promise.all([
+const [entry, sdk, integration, asset, runtime, adapter] = await Promise.all([
   read('../src/index.ts'),
   read('../src/platform/ModHooks.ts'),
   read('../src/platform/LockIntegration.ts'),
   read('../src/platform/LucyAsset.ts'),
-  read('../src/runtime/RuntimeManager.ts')
+  read('../src/runtime/RuntimeManager.ts'),
+  read('../src/platform/BondageClubAdapter.ts')
 ]);
 
 test('Lucy registers with the BC Mod SDK before waiting for player login', () => {
@@ -41,4 +42,8 @@ test('padlock display methods follow Divine for descriptions, preview icons, and
 test('integration errors preserve Installed Mods metadata and expose the underlying failure', () => {
   assert.match(integration, /Could not retain the Installed Mods entry after integration startup failed/);
   assert.match(runtime, /failures\.push\(`\$\{name\}: \$\{detail\}`\)/);
+});
+
+test('login readiness follows Divine and does not expire while the player is still pre-login', () => {
+  assert.match(adapter, /waitForPlayer\(timeoutMs = Number\.POSITIVE_INFINITY\)/);
 });
