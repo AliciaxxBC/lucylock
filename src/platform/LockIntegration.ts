@@ -458,12 +458,11 @@ export class LockIntegration {
     return true;
   }
 
-  private canSelectLocalLock(target: any): boolean {
-    // Match Divine's self-padlock eligibility: do not add an extra CanInteract()
-    // gate to the wearer's own native lock picker. Remote applications remain
-    // separately consent-gated by canRequestRemoteLock().
+  private canSelectLocalLock(target: any, groupOverride?: unknown): boolean {
+    // Match Divine's self-padlock availability: no extra CanInteract() gate.
+    // Prefer the item supplied by InventoryLock; FocusGroup is only a fallback.
     if (!target?.IsPlayer?.()) return false;
-    const group = target.FocusGroup?.Name;
+    const group = typeof groupOverride === "string" ? groupOverride : target.FocusGroup?.Name;
     if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) return false;
     if (this.pendingApply?.group === group) return false;
     const item = this.adapter.getSlot(group);
@@ -548,7 +547,7 @@ export class LockIntegration {
       }
       if (!this.pendingApply || this.pendingApply.group !== group) {
         // A menu selection opens the wearer-side keyholder form; never apply a keyless lock.
-        if (typeof group === "string" && this.canSelectLocalLock(target)) {
+        if (typeof group === "string" && this.canSelectLocalLock(target, group)) {
           for (const listener of [...this.localLockSelectionListeners]) {
             try { listener(group); }
             catch (error) { console.error("[Lucy Lock] Could not open the keyholder form for the selected item.", error); }
@@ -574,8 +573,10 @@ export class LockIntegration {
       const [target, assetName] = args;
       if (assetName === LUCY_PADLOCK_ASSET) {
         if (target?.IsPlayer?.()) {
-          const selectedGroup = target.FocusGroup?.Name;
-          return !(this.pendingApply?.group === selectedGroup || this.canSelectLocalLock(target));
+          // Keep the lock visible in the native self padlock picker. The
+          // InventoryLock handler validates the exact selected group and the
+          // application path rechecks the item before committing anything.
+          return false;
         }
         // A private consent request replaces local remote-appearance edits.
         // The wearer still has to approve before the lock is applied.
@@ -589,7 +590,7 @@ export class LockIntegration {
       const [target, item] = args;
       if (item?.Asset?.Name === LUCY_PADLOCK_ASSET) {
         const allowed = target?.IsPlayer?.()
-          ? this.canSelectLocalLock(target)
+          ? true
           : this.canRequestRemoteLock(target);
         if (!allowed) return;
       }
