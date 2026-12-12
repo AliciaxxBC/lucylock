@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Lucy Lock</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a2748"/>
+      <stop offset="1" stop-color="#1b1225"/>
+    </linearGradient>
+    <linearGradient id="shackle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0f8"/>
+      <stop offset=".48" stop-color="#f6a8ce"/>
+      <stop offset="1" stop-color="#b84e88"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb9dc"/>
+      <stop offset=".42" stop-color="#e66ca9"/>
+      <stop offset="1" stop-color="#a93676"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#08050d" flood-opacity=".5"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="29" fill="url(#frame)" stroke="#885078" stroke-width="2"/>
+  <rect x="8" y="8" width="112" height="112" rx="25" fill="none" stroke="#f4a1ca" stroke-opacity=".16"/>
+  <g filter="url(#shadow)">
+    <path d="M37 57V41a27 27 0 0 1 54 0v16" fill="none" stroke="#582344" stroke-width="15" stroke-linecap="round"/>
+    <path d="M37 56V41a27 27 0 0 1 54 0v15" fill="none" stroke="url(#shackle)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M42 54V41a22 22 0 0 1 44 0" fill="none" stroke="#fff6fb" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="21" y="51" width="86" height="66" rx="17" fill="#6e2851"/>
+    <rect x="21" y="48" width="86" height="66" rx="17" fill="url(#body)" stroke="#7d2c5d" stroke-width="2"/>
+    <path d="M25 64c0-7 6-12 13-12h52c7 0 13 5 13 12v8H25Z" fill="url(#shine)"/>
+    <path d="M64 68c-10-14-26 1-15 13l15 15 15-15c11-12-5-27-15-13Z" fill="#70254f" stroke="#8a2c60" stroke-width="1"/>
+    <path d="M64 75c-6-8-15 1-9 7l9 9 9-9c6-6-3-15-9-7Z" fill="#fff0f8"/>
+    <circle cx="64" cy="87" r="3" fill="#d84e91"/>
+  </g>
+  <path d="M18 29a4 4 0 0 1 4-4" fill="none" stroke="#ffd8eb" stroke-opacity=".48" stroke-width="2" stroke-linecap="round"/>
+</svg>

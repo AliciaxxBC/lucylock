@@ -1,0 +1,30 @@
+Lucy Lock
+Copyright (C) 2026 AliciaxxBC
+
+This project is a modified derivative work based on Divine Padlock:
+https://github.com/Stro0dle/divine-padlock
+
+Divine Padlock
+Copyright (C) the Divine Padlock contributors
+
+Divine Padlock is itself a modified version of the GPL-3.0-or-later Bondage Club mod
+"Devious Obligate Great Stuff", originally published by FurryZoi and forked by
+AdyaAagni:
+https://github.com/FurryZoi/Devious-Obligate-Great-Stuff
+https://github.com/AdyaAagni/Devious-Obligate-Great-Stuff
+
+Lucy Lock retains Divine Padlock's GPL-3.0-or-later licensing and attribution.
+Lucy-specific modifications include rebranding, the pink visual theme, native lock
+asset identity, and changes to the lock permission and user interface behavior.
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version. See LICENSE.
+
+Third-party components bundled in the build keep their own licenses, notably:
+bondage-club-mod-sdk (MIT), class-validator (MIT), class-transformer (MIT),
+reflect-metadata (Apache-2.0), lodash-es (MIT), and Font Awesome Free icons
+(icons CC BY 4.0, code MIT).
+
+Lucy Lock is an independent project. It is not endorsed by or affiliated with the
+Divine Padlock contributors or the original Devious Obligate Great Stuff authors.

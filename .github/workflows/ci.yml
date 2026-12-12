@@ -2,7 +2,7 @@ name: Lucy Lock checks
 
 on:
   push:
-    branches: [main, "dev/**", "foundation/**"]
+    branches: [main, "revamp/**"]
     paths-ignore:
       - "dist/**"
   pull_request:
@@ -16,12 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm install
-      - run: npm run check
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
       - name: Publish CI-tested browser bundle
         if: github.event_name == 'push'
         run: |
