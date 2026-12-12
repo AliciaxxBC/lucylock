@@ -116,6 +116,7 @@ export class LockIntegration {
       // Recover an interrupted apply before discarding stale drafts. If the
       // item was physically locked before the browser closed, preserve and
       // activate its record rather than leaving an untracked native lock.
+      await this.recoverOrphanedLucyLocks();
       await this.recoverInterruptedDrafts();
 
       this.started = true;
@@ -294,6 +295,64 @@ export class LockIntegration {
       throw error;
     } finally {
       this.pendingApply = null;
+    }
+  }
+
+  /**
+   * Rebuild a missing registry entry from the BC-synchronised item marker.
+   * This specifically covers ExtensionSettings/localStorage deletion followed
+   * by a reload: the item remains marked Lucy-owned even if both registries
+   * have been cleared. It cannot help if the marker or userscript is removed.
+   */
+  private async recoverOrphanedLucyLocks(): Promise<void> {
+    const wearer = this.adapter.playerMemberNumber();
+    if (!wearer) throw new Error("Cannot recover Lucy Lock markers without a valid player identity.");
+
+    const knownGroups = new Set(this.feature.listLocks().map(record => record.itemGroup));
+    for (const slot of this.adapter.listEquippedSlots()) {
+      if (knownGroups.has(slot.group)) continue;
+      const read = this.adapter.readSlot(slot.group);
+      if (!read.ok) continue;
+      const item = read.item;
+      if (!item || item.Property?.LucyLock !== true || item.Property?.LockedBy !== BC_BASE_LOCK) continue;
+
+      const keyholder = item.Property?.LockMemberNumber;
+      if (!validMember(keyholder) || keyholder === wearer) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} has an invalid keyholder. The item was left untouched for manual recovery.`);
+        continue;
+      }
+
+      const owner = this.adapter.ownerMemberNumber();
+      if (owner !== null && keyholder === owner) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} names the current Bondage Club owner as keyholder. Lucy did not recreate an owner key.`);
+        continue;
+      }
+
+      const markerApplier = item.Property?.LucyAppliedBy;
+      const appliedBy = validMember(markerApplier) ? markerApplier : keyholder;
+      let snapshot;
+      try {
+        snapshot = this.adapter.snapshotLockedItem(slot.group);
+      } catch (error) {
+        this.setStatus(`A Lucy Lock marker on ${slot.group} was found, but its item snapshot could not be rebuilt: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+
+      try {
+        const draft = await this.feature.createDraft({
+          wearerMemberNumber: wearer,
+          ownerMemberNumber: owner,
+          itemGroup: slot.group,
+          itemName: snapshot.name,
+          appliedBy,
+          soleKeyholder: keyholder,
+          itemSnapshot: snapshot
+        });
+        const recovered = await this.feature.activate(draft.id, wearer);
+        this.setStatus(`Recovered Lucy Lock on ${slot.group} from the Bondage Club item marker. Sole keyholder: #${recovered.soleKeyholder}.`);
+      } catch (error) {
+        this.setStatus(`Lucy Lock marker recovery for ${slot.group} failed; the native lock was left in place: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 
