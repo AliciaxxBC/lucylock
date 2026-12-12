@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.3";
+  var APP_VERSION = "0.2.4";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -3293,7 +3293,10 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       ButtonText: `${APP_NAME} Settings`,
       Image: LUCY_PADLOCK_IMAGE,
       load: () => panel.mount(),
-      run: () => panel.refresh(),
+      // BC calls run repeatedly while this preference screen is open. The panel
+      // is DOM-driven, so repainting every frame would reset focused inputs.
+      run: () => void 0,
+      // The panel handles its own Shadow DOM clicks.
       click: () => void 0,
       resize: () => panel.refresh(),
       unload: () => panel.unmount(),
@@ -3304,7 +3307,16 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
   }
 
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.3");
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.4");
+  var PREFERENCE_API_WAIT_MS = 15e3;
+  async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (typeof globalThis.PreferenceRegisterExtensionSetting === "function") return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return typeof globalThis.PreferenceRegisterExtensionSetting === "function";
+  }
   async function boot() {
     const guarded = window;
     if (guarded[GUARD]) return;
@@ -3358,14 +3370,27 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       runtime.register("storage-integrity-watchdog", () => monitor.start());
     }
     const panel = new LucyLockPanel(feature, runtime, adapter, integration);
+    let extensionMenuRegistered = false;
+    if (await waitForPreferenceRegistrationApi()) {
+      try {
+        extensionMenuRegistered = registerSettingsMenu(panel);
+        if (extensionMenuRegistered) {
+          console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
+        }
+      } catch (error) {
+        console.error(`[${APP_NAME}] Bondage Club rejected the Extensions registration.`, error);
+      }
+    } else {
+      console.warn(`[${APP_NAME}] PreferenceRegisterExtensionSetting was not available after ${PREFERENCE_API_WAIT_MS}ms.`);
+    }
     try {
       await runtime.startAll();
       console.info(`[${APP_NAME}] ${APP_VERSION} live integration is ready.`);
     } catch (error) {
       console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
     }
-    if (!registerSettingsMenu(panel)) {
-      console.warn(`[${APP_NAME}] Extension preferences are unavailable; opening the fallback panel.`);
+    if (!extensionMenuRegistered) {
+      console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the fallback panel.`);
       panel.mount();
     }
     window.addEventListener("pagehide", () => {
