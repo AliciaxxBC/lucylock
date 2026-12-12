@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Lucy Lock
-// @namespace    https://www.bondageprojects.com/
+// @namespace    https://github.com/AliciaxxBC/lucylock
 // @version      0.2.8
 // @description  Loads the latest tested Lucy Lock build for Bondage Club
 // @author       AliciaxxBC
