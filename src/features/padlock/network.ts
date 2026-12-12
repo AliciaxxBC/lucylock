@@ -5,7 +5,7 @@ import { expectRemotePadlocks } from "./enforcement";
 import { announceConfigChange } from "./announce";
 import { askSoleKeyConsent, registerSoleKeyPackets } from "./soleKey";
 import { restoreCooldown } from "./guards";
-import { playerLocks } from "./registry";
+import { canPutPadlockOn, playerLocks } from "./registry";
 import { logger } from "@/sdk/log";
 import { onPacket, sendPacket } from "@/sdk/messaging";
 
@@ -26,7 +26,8 @@ export function registerPadlockPackets(): void {
     registerSoleKeyPackets();
     onPacket(PACKET.put, PutPadlockMessage, (data: PutPadlockMessage, sender: Character) => {
         if (!isForPlayer(data) || typeof sender?.MemberNumber !== "number") return;
-        if (restoreCooldown.active) return;
+        if (!modStorage.padlock.enabled || restoreCooldown.active) return;
+        if (!canPutPadlockOn(sender, Player)) return;
         const groups = (data.groupNames ?? [data.groupName]).filter((group) => !playerLocks()[group]);
         if (groups.length > 0) expectRemotePadlocks(groups, sender.MemberNumber);
     });

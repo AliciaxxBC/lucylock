@@ -20,7 +20,6 @@ import { playerEventLog } from "@/features/padlock/eventLog";
 import { returnFromInspectScreen } from "@/features/padlock/inspect";
 import { fetchRemoteEventLog, hasRemoteSync, isPadlockDraft, isRemoteTarget, pendingPadlockSettings, queuePadlockRemoval, queuePadlockSync, queuePadlockUpdate, verifyRemoteCombination } from "@/features/remoteControl/padlockChanges";
 import { fetchEventLog } from "@/features/padlock/keyholders";
-import { requestSelfSoleKey } from "@/features/padlock/soleKey";
 import { requestCombinationCheck, sendPadlockSync, sendPadlockUpdate, sendRemovePadlock } from "@/features/padlock/network";
 import { canSetKeyHolderRoleOn, canUseBaseLockOn, getPadlockSettings, hasKeyToPadlock, hasSoleKey, isGroupSyncedWithConfig, isSelfPlaced, isLucyLock, selfSetupEndsAt } from "@/features/padlock/registry";
 import { t } from "@/i18n";
@@ -632,28 +631,15 @@ export class PadlockEditorScreen extends Screen {
     private loadKeyHoldersPage(page: HTMLElement): void {
         this.pageHead(page, tx("tabs.key_holders"));
         const soleSection = this.section({ parent: page, description: tx("sole_key_description") });
-        const canRequestSelfKey = this.isInspect && !this.target.IsPlayer() && this.group !== null &&
-            isSelfPlaced(this.target, this.group) && !this.settings.soleKey &&
-            typeof this.target.MemberNumber === "number" && hasKeyToPadlock(this.group, Player, this.target);
-        if (canRequestSelfKey) {
-            this.button({
-                parent: soleSection,
-                text: t("sole_key.request_button"),
-                onClick: () => {
-                    if (this.group && this.target.MemberNumber !== undefined) requestSelfSoleKey(this.target, this.group);
-                }
-            });
-        } else {
-            this.toggle({
-                parent: soleSection,
-                label: tx("sole_key_title"),
-                checked: () => !!this.settings.soleKey,
-                disabled: () => !this.canSetSoleKey,
-                onChange: (checked) => {
-                    this.settings.soleKey = checked;
-                }
-            });
-        }
+        this.toggle({
+            parent: soleSection,
+            label: tx("sole_key_title"),
+            checked: () => !!this.settings.soleKey,
+            disabled: () => !this.canSetSoleKey,
+            onChange: (checked) => {
+                this.settings.soleKey = checked;
+            }
+        });
 
         let mountMembers = () => {};
         const baseSection = this.section({ parent: page, description: tx("base_lock_description") });

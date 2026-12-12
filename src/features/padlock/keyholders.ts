@@ -67,7 +67,7 @@ function registerWearerRequests(): void {
         const removals = removalEvents(data?.groups, data?.since);
         return removals ? { log: removals } : undefined;
     });
-    onRequest<object>(PING_REQUEST, null, () => ({ enabled: true, padlocks: playerLockGroups().length }));
+    onRequest<object>(PING_REQUEST, null, () => ({ enabled: modStorage.padlock.enabled === true, padlocks: playerLockGroups().length }));
 }
 
 /** `null` on no answer or refusal. `about` gets those padlocks' removals even without a key. */
@@ -94,7 +94,7 @@ function alertOnce(key: string, show: () => void): void {
 
 /** Lucy Lock if accepted, else the saved base lock, else exclusive; `null` if none allowed. */
 function relockLockName(wearer: Character, padlock: LedgerPadlock): string | null {
-    if (wearer.LucyLock && canPutPadlockOn(Player, wearer)) return PADLOCK_ASSET_NAME;
+    if (wearer.LucyLock?.padlock.enabled && canPutPadlockOn(Player, wearer)) return PADLOCK_ASSET_NAME;
     const candidates: string[] = [];
     if (padlock.baseLock === BaseLock.OWNER && DialogCanUseOwnerLockOn(wearer)) candidates.push(BaseLock.OWNER);
     if (padlock.baseLock === BaseLock.LOVERS && DialogCanUseLoverLockOn(wearer)) candidates.push(BaseLock.LOVERS);
@@ -334,6 +334,10 @@ function observe(wearer: Character): void {
     schedulePersist();
 
     if (missing.length > 0) void checkMissing(wearer, missing);
+    // A switched-off mod is only reported to whoever put a padlock on: nobody else is told.
+    if (!storage.padlock.enabled && keyed.some((p) => p.placedBy === Player.MemberNumber)) {
+        alertOnce(`${memberNumber}:disabled`, () => showAlert(t("ledger.disabled", { name: nickname(wearer) }), memberNumber, []));
+    }
 }
 
 /** Missing, stopped or disabled mods are only reported to whoever put the padlock on. */

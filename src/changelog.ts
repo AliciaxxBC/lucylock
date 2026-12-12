@@ -120,7 +120,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: "1.21.1",
         changes: [
-            "The project moved to github.com/Stro0dle/divine-padlock."
+            "The project moved to github.com/AliciaxxBC/lucylock."
         ]
     },
     {
@@ -236,7 +236,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: "1.15.0",
         changes: [
-            "Ultimate Padlock is now Lucy Lock: a new winged gold padlock, and a gold and ivory look for every screen. Your settings and padlocks are kept."
+            "Lucy Lock is now Lucy Lock: a new winged gold padlock, and a gold and ivory look for every screen. Your settings and padlocks are kept."
         ]
     },
     {

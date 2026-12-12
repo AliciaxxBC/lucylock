@@ -1,30 +1,22 @@
 # Lucy Lock
 
-Lucy Lock is a Bondage Club client-side padlock mod built from the Divine Padlock GPL-3.0-or-later codebase and adapted with a pink theme and Lucy-specific defaults.
+Lucy Lock is a Bondage Club client-side padlock mod based on the Divine Padlock codebase, with Lucy branding and a pink interface.
 
-## Native padlock use
+## Installation
 
-Lucy Lock registers as an ordinary padlock asset in Bondage Club's native ItemMisc padlock picker. Apply it through the game's normal lock menu to another character or to yourself. The native `InventoryLock` path applies Bondage Club's native Exclusive Padlock as the underlying lock; Lucy records the original applier and its own per-lock settings.
+**Tampermonkey / Violentmonkey:** install or update [Lucy Lock](https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js).
 
-Bondage Club's item-permission settings determine who may apply the Lucy Lock asset. Lucy does not replace the game's `InventoryIsPermissionBlocked` or `InventoryTogglePermission` behavior and does not add a separate global "padlocks enabled" or "minimum role to apply" gate.
+The userscript loads the compiled runtime from this repository and updates when a new main-branch build is published.
 
-The per-lock editor uses relationship roles (Public, Friend, Whitelist, Family, Lover, Owner) to determine who holds the key. It also provides Divine's sole-key consent flow, member-number keyholders, lock profiles, and the remaining padlock settings.
+## Use
 
-## Interface
+- Choose **Lucy Lock** from Bondage Club's normal padlock picker.
+- It can be applied to another character or to yourself.
+- A self-placed lock has the same five-minute setup period as Divine Padlock; after that, the wearer is no longer a keyholder by default.
+- Inspecting a lock opens the full-screen Lucy Lock editor, based on the Divine Padlock editor.
+- Settings are available under **Preferences → Extensions → Lucy Lock**.
 
-The Preferences > Extensions entry opens a full-screen, responsive workspace using Divine Padlock's screen system and editor, recoloured with Lucy's pink palette. The same lock icon is used for the Extensions entry, inventory preview, inspect screen, and padlock display hooks.
-
-## Safety and limitations
-
-Lucy Lock is client-side software, not a server-authoritative game feature. It can enforce normal UI/API behavior while the wearer's mod is running, but it cannot prevent a user from disabling or modifying their own browser scripts or client. Bondage Club's official safeword remains an intentional safety boundary.
-
-## Install
-
-Install or update the Violentmonkey/Tampermonkey userscript:
-
-`https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js`
-
-The loader fetches the latest CI-built runtime bundle from the repository's `main` branch through jsDelivr. Existing userscript installations should update automatically.
+This baseline intentionally follows Divine Padlock's current feature and permission model closely. That includes its padlock enable/disable and minimum relationship role settings. The priority for this revision is to establish the same working application, self-bondage, editor, and unlock lifecycle before reintroducing Lucy-specific changes.
 
 ## Development
 
@@ -35,8 +27,8 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-The check runs TypeScript validation, the automated suite, a production bundle build, and a startup smoke test. These automated checks do not replace testing the actual inventory menus and lock lifecycle in Bondage Club with two accounts.
+The check runs TypeScript validation, automated tests, a production bundle build, and a startup smoke test. These checks do not replace testing the actual inventory menus and lock lifecycle in Bondage Club with two accounts.
 
 ## Attribution and licence
 
-Lucy Lock is a modified derivative work of [Divine Padlock](https://github.com/Stro0dle/divine-padlock), itself based on GPL-3.0-or-later work. The project is distributed under GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for required licensing and attribution information.
+Lucy Lock is a modified derivative work of [Divine Padlock](https://github.com/Stro0dle/divine-padlock). It is distributed under GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for required licensing and attribution information.

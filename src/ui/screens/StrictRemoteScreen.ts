@@ -64,10 +64,10 @@ export class StrictRemoteScreen extends Screen {
         const storage = target ? storageOf(target) : undefined;
         if (!target || !storage) return "";
         const { strict, strictSince, strictBy, strictPermanent, strictLockedBy, allowStrictLock, remoteUndoOff, collarLockedTo } = storage.padlock;
-        const { settingsLockedBy, antiGarbleOff, antiDeafOff, antiDeafRole } = storage.padlock;
+        const { enabled: padlocksEnabled, putMinimumRole, settingsLockedBy, antiGarbleOff, antiDeafOff, antiDeafRole } = storage.padlock;
         const { enabled, lockedBy, connectMinimumRole, notifyOthers } = storage.remoteControl;
         return JSON.stringify([strict, strictSince, strictBy, strictPermanent, strictLockedBy, allowStrictLock, remoteUndoOff, collarLockedTo,
-            settingsLockedBy, antiGarbleOff, antiDeafOff, antiDeafRole, enabled, lockedBy, connectMinimumRole, notifyOthers,
+            padlocksEnabled, putMinimumRole, settingsLockedBy, antiGarbleOff, antiDeafOff, antiDeafRole, enabled, lockedBy, connectMinimumRole, notifyOthers,
             target.IsOwnedByCharacter(Player), target.IsFullyOwned()]);
     }
 
@@ -234,6 +234,17 @@ export class StrictRemoteScreen extends Screen {
         });
 
         const padlocks = this.section({ parent: page, title: t("settings.padlock.name") });
+        toggle(padlocks, "padlocksEnabled", t("settings.enabled"), isOwner);
+        const putLabel = t("settings.padlock.minimum_role_to_put_padlock");
+        this.segmented({
+            parent: this.row({ parent: padlocks, label: putLabel }),
+            menu: true,
+            label: putLabel,
+            items: PUT_ROLES.map((role) => ({ label: roleLabel(role), value: role })),
+            value: readOwnerSetting(storage, "putMinimumRole") as PutRole,
+            isDisabled: () => !isOwner,
+            onChange: (role) => send("putMinimumRole", role)
+        });
         toggle(padlocks, "allowStrictLock", t("settings.padlock.strict_allow_lock"), isOwner);
         toggle(padlocks, "remoteUndo", t("settings.padlock.strict_remote_undo"), isOwner || isLocker);
         this.toggle({

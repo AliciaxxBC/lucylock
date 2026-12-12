@@ -52,10 +52,11 @@ export function buildPublicSnapshot(storage: ModStorage, version: string): ModSt
         },
         misc: {},
         padlock: {
-            enabled: true,
+            enabled: storage.padlock.enabled,
             ...sanitizeStrictState(storage.padlock as Record<string, unknown>),
             ...sanitizeCollarLock(storage.padlock as Record<string, unknown>),
             ...sanitizeSettingsLock(storage.padlock as Record<string, unknown>),
+            putMinimumRole: storage.padlock.putMinimumRole,
             antiGarbleOff: storage.padlock.antiGarbleOff === true || undefined,
             antiDeafOff: storage.padlock.antiDeafOff === true || undefined,
             antiDeafRole: storage.padlock.antiDeafRole,
@@ -130,10 +131,11 @@ export function sanitizeRemoteStorage(raw: unknown): ModStorage | null {
             ...sanitizeRemoteLock(remoteControl)
         },
         padlock: {
-            enabled: true,
+            enabled: padlock.enabled === true,
             ...sanitizeStrictState(padlock),
             ...sanitizeCollarLock(padlock),
             ...sanitizeSettingsLock(padlock),
+            putMinimumRole: isPutRole(padlock.putMinimumRole) ? padlock.putMinimumRole : undefined,
             antiGarbleOff: padlock.antiGarbleOff === true || undefined,
             antiDeafOff: padlock.antiDeafOff === true || undefined,
             antiDeafRole: isPutRole(padlock.antiDeafRole) ? padlock.antiDeafRole : undefined,

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lucy Lock
 // @namespace    https://github.com/AliciaxxBC/lucylock
-// @version      0.4.0
-// @description  Loads the latest tested Lucy Lock build for Bondage Club
+// @version      0.5.0
+// @description  Loads Lucy Lock for Bondage Club
 // @author       AliciaxxBC
 // @match        https://bondageprojects.elementfx.com/*
 // @match        https://www.bondageprojects.elementfx.com/*
@@ -32,15 +32,17 @@
 
 (function () {
     "use strict";
-    const LOADER_VERSION = "0.4.0";
+    const LOADER_VERSION = "0.5.0";
     const INSTANCE_KEY = "__LUCY_LOCK_LOADER__";
     const previous = window[INSTANCE_KEY];
     if (previous && previous.version === LOADER_VERSION) return;
     window[INSTANCE_KEY] = { version: LOADER_VERSION };
-    const BUILD_URL = "https://cdn.jsdelivr.net/gh/AliciaxxBC/lucylock@main/dist/bundle.js";
+
+    // Versioned query prevents a stale CDN response from keeping an old GUI/runtime.
+    const BUILD_URL = "https://cdn.jsdelivr.net/gh/AliciaxxBC/lucylock@main/dist/bundle.js?v=0.5.0";
     function load(attempt) {
         const script = document.createElement("script");
-        script.src = BUILD_URL + "?_=" + Date.now();
+        script.src = BUILD_URL + "&_=" + Date.now();
         script.crossOrigin = "anonymous";
         script.onload = () => script.remove();
         script.onerror = () => {

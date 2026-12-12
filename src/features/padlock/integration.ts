@@ -6,7 +6,8 @@ import { isPadlockAsset, PADLOCK_IMAGE } from "./asset";
 import { checkPadlocks, onPlayerAppearanceChange, outfitBeforeChange, restoreOutfit } from "./enforcement";
 import { batchLock, internalAction, serverSync } from "./guards";
 import { groupOf, hasBaseLock, isMarked, mark, unmark } from "./marker";
-import { getPadlockSettings, hasKeyToPadlock, isLucyLock, outfitLockedFor, playerLocks, registerPadlock, removePadlockEntry } from "./registry";
+import { canPutPadlockOn, getPadlockSettings, getSavedItemData, hasKeyToPadlock, isLucyLock, outfitLockedFor, playerLocks, registerPadlock, removePadlockEntry } from "./registry";
+import { ensureValidatedLock, scheduleAppearancePush } from "./lockItem";
 import { sendPutPadlock } from "./network";
 import { remoteControlState } from "@/features/remoteControl/state";
 import { findCharacter, nickname } from "@/sdk/characters";
@@ -65,10 +66,23 @@ function registerLockHooks(): void {
         mark(item);
         const group = groupOf(item);
         if (C.IsPlayer()) {
-            // Re-locking a padlocked slot never takes it over.
-            if (playerLocks()[group]) return result;
-            registerPadlock(group, appliedByMemberNumber(appliedBy));
-            if (!batchLock.active) saveStorage();
+            // Preserve the first applier, but validate the actual BC lock properties on the wearer.
+            const ownerId = appliedByMemberNumber(appliedBy);
+            if (!playerLocks()[group]) registerPadlock(group, ownerId);
+            const entry = playerLocks()[group];
+            if (entry) {
+                const actualBaseLock = ensureValidatedLock(item, group, entry.owner, entry.baseLock ?? BaseLock.EXCLUSIVE);
+                const saved = playerLocks()[group];
+                if (saved) {
+                    if (actualBaseLock === BaseLock.EXCLUSIVE) delete saved.baseLock;
+                    else saved.baseLock = actualBaseLock;
+                    saved.item = getSavedItemData(item);
+                }
+            }
+            if (!batchLock.active) {
+                saveStorage();
+                scheduleAppearancePush(900);
+            }
         } else if (C.LucyLock && !batchLock.active) {
             sendPutPadlock(C, group);
         }
@@ -233,9 +247,17 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // Bondage Club's own InventoryIsPermissionBlocked / InventoryTogglePermission
-    // are intentionally left untouched for Lucy Lock. Native item permissions decide who
-    // may apply the asset; Lucy Lock's editor separately decides who holds its key.
+    // Put permission is ours, not BC's item permissions.
+    hook("InventoryIsPermissionBlocked", HookPriority.ADD_BEHAVIOR, (args, next) => {
+        const [C, assetName] = args;
+        if (assetName === PADLOCK_ASSET_NAME) return !canPutPadlockOn(Player, C);
+        return next(args);
+    });
+
+    hook("InventoryTogglePermission", HookPriority.ADD_BEHAVIOR, (args, next) => {
+        if (isPadlockAsset(args[0]?.Asset)) return undefined as never;
+        return next(args);
+    });
 
     // Players without the mod see "Lucy Lock" instead of an unknown asset name.
     hook("ServerSend", HookPriority.ADD_BEHAVIOR, (args, next) => {

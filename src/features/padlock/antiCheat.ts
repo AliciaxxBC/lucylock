@@ -22,7 +22,7 @@ type BundleEntry = { Group?: string; Name?: string; Property?: ItemPropertiesMin
 
 function protectedGroups(target: Character): Group[] {
     const storage = storageOf(target);
-    if (!storage?.padlock) return [];
+    if (!storage?.padlock.enabled) return [];
     if (target.IsPlayer() && restoreCooldown.active) return [];
     return Object.keys(storage.padlock.locks ?? {}) as Group[];
 }
@@ -357,8 +357,9 @@ function targetsOther(target: string): boolean {
 function registerCommandGuard(): void {
     hook("CommandExecute", HookPriority.OVERRIDE_BEHAVIOR, (args, next) => {
         const worn = playerLockGroups().map((group) => getPadlockSettings(Player, group));
+        const enabled = !!modStorage.padlock.enabled;
         const command = blockedCommand(args[0], BLOCKED_CHEAT_COMMANDS, {
-            padlockProtects: worn.some((settings) => settings?.preventCheatCommands),
+            padlockProtects: enabled && worn.some((settings) => settings?.preventCheatCommands),
             outfitLocked: outfitLockedFor(Player, Player),
             hidesInfo: worn.some((settings) => settings?.opaque || settings?.hideTimer),
             strict: modStorage.padlock.strict === true,

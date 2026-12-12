@@ -24,6 +24,8 @@ export function playerSettingsLocked(): boolean {
 export function readOwnerSetting(storage: ModStorage, key: OwnerSetting): OwnerSettingValue {
     const { padlock, remoteControl } = storage;
     switch (key) {
+        case "padlocksEnabled": return !!padlock.enabled;
+        case "putMinimumRole": return padlock.putMinimumRole ?? PutRole.PUBLIC;
         case "allowStrictLock": return !!padlock.allowStrictLock;
         case "remoteUndo": return !padlock.remoteUndoOff;
         case "antiGarble": return !padlock.antiGarbleOff;
@@ -35,6 +37,12 @@ export function readOwnerSetting(storage: ModStorage, key: OwnerSetting): OwnerS
 function writeOwnerSetting(key: OwnerSetting, value: OwnerSettingValue): void {
     const { padlock, remoteControl } = modStorage;
     switch (key) {
+        case "padlocksEnabled":
+            padlock.enabled = value === true;
+            break;
+        case "putMinimumRole":
+            padlock.putMinimumRole = value as PutRole;
+            break;
         case "allowStrictLock":
             if (value === true) padlock.allowStrictLock = true;
             else delete padlock.allowStrictLock;
@@ -77,6 +85,7 @@ function applyRequest(data: Record<string, unknown> | undefined, member: number,
     const ctx = {
         isOwner,
         strictLockedBy: padlock.strictLockedBy,
+        padlocksRequired: Object.keys(padlock.locks ?? {}).length > 0 || !!padlock.strict
     };
     if (!canSetOwnerSetting(key, value, member, ctx)) return false;
     writeOwnerSetting(key, value as OwnerSettingValue);

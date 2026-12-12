@@ -6,11 +6,6 @@ declare module "*.png" {
     export default dataUrl;
 }
 
-declare module "*.svg" {
-    const dataUrl: string;
-    export default dataUrl;
-}
-
 interface Character {
     /** Public snapshot received from this character. */
     LucyLock?: import("../core/types").ModStorage

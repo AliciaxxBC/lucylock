@@ -371,8 +371,6 @@
     "sole_key": {
         "request_title": "Single key",
         "request": "$name wants the only key to your $items. Your owner also keeps one.",
-        "self_request": "$name can already unlock your self-placed Lucy Lock and is asking to become its only keyholder. If accepted, other relationship roles will no longer unlock it.",
-        "request_button": "Request the only key",
         "accept": "Accept",
         "refuse": "Refuse",
         "pending": "Waiting for $name to respond.",

@@ -116,6 +116,7 @@ export class MainScreen extends Screen {
         const padlock = modStorage.padlock;
         const status = this.section({ parent: page });
         this.value(status, t("settings.main.worn_padlocks"), String(Object.keys(padlock.locks ?? {}).length));
+        this.value(status, t("settings.main.padlocks_status"), padlock.enabled ? t("common.on") : t("common.off"));
         this.value(status, t("settings.padlock.strict_title"), strictValue());
         this.value(status, t("settings.profiles.name"), String(padlock.profiles?.length ?? 0));
 
@@ -159,6 +160,30 @@ export class MainScreen extends Screen {
         this.pageHead(page, t("settings.padlock.name"), t("settings.padlock.description"));
 
         const access = this.section({ parent: page, title: t("settings.padlock.access_title") });
+        this.toggle({
+            parent: access,
+            label: t("settings.enabled"),
+            description: playerSettingsLocked() ? settingsLockedBy() : modStorage.padlock.strict ? t("settings.padlock.locked_strict")
+                : wearsPadlocks() ? t("settings.padlock.locked_while_worn") : t("settings.padlock.enabled_description"),
+            checked: () => !!modStorage.padlock.enabled,
+            disabled: () => wearsPadlocks() || !!modStorage.padlock.strict || playerSettingsLocked(),
+            onChange: (checked) => {
+                if (wearsPadlocks() || modStorage.padlock.strict || playerSettingsLocked()) return;
+                modStorage.padlock.enabled = checked;
+            }
+        });
+        this.segmented({
+            parent: this.row({ parent: access, label: t("settings.padlock.minimum_role_to_put_padlock") }),
+            menu: true,
+            label: t("settings.padlock.minimum_role_to_put_padlock"),
+            items: PUT_ROLES.map((role) => ({ label: roleLabel(role), value: role })),
+            value: () => modStorage.padlock.putMinimumRole ?? PutRole.PUBLIC,
+            isDisabled: playerSettingsLocked,
+            onChange: (value) => {
+                if (playerSettingsLocked()) return;
+                modStorage.padlock.putMinimumRole = value;
+            }
+        });
 
         this.toggle({
             parent: access,

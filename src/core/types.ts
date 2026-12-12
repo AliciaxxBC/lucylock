@@ -63,7 +63,7 @@ export interface PadlockProfile extends Omit<PadlockConfig, "combination"> {
 export interface ModStorage {
     version: string
     padlock: StrictState & CollarLockState & SettingsLockState & {
-        /** Legacy fields retained for backwards-compatible state decoding; no longer control access. */
+        /** Forced on while padlocks are worn. */
         enabled?: boolean
         putMinimumRole?: PutRole
         /** Anti garble refused while gagged under a d-lock. */

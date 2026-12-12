@@ -203,7 +203,7 @@ function isDisabledElement(element: Element): boolean {
 
 /** Icon tile colours (Apple system palette, dark). */
 export const TINT = {
-    bronze: "#bf6598",
+    bronze: "#d1a94f",
     orange: "#ff9f0a",
     yellow: "#ffd60a",
     green: "#30d158",

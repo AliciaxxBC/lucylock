@@ -1,7 +1,7 @@
 /** Wearer settings the owner can change. Once the owner locks them, the wearer can't. Checked on the wearer's side. */
 import { isPutRole } from "./roles";
 
-export const OWNER_SETTINGS = ["allowStrictLock", "remoteUndo", "antiGarble", "antiDeafRole", "notifyOthers"] as const;
+export const OWNER_SETTINGS = ["padlocksEnabled", "putMinimumRole", "allowStrictLock", "remoteUndo", "antiGarble", "antiDeafRole", "notifyOthers"] as const;
 export type OwnerSetting = (typeof OWNER_SETTINGS)[number];
 export const isOwnerSetting = (value: unknown): value is OwnerSetting => OWNER_SETTINGS.includes(value as OwnerSetting);
 
@@ -17,19 +17,21 @@ export function settingsLockBinds(state: SettingsLockState, isOwner: (member: nu
 }
 
 export function isOwnerSettingValue(key: OwnerSetting, value: unknown): boolean {
-    return key === "antiDeafRole" ? isPutRole(value) : typeof value === "boolean";
+    return key === "putMinimumRole" || key === "antiDeafRole" ? isPutRole(value) : typeof value === "boolean";
 }
 
 export interface OwnerSettingContext {
     isOwner(member: number): boolean
     strictLockedBy?: number
+    /** Padlocks worn or strict mode on. */
+    padlocksRequired: boolean
 }
 
 /** The owner sets all of them; whoever locked strict mode also sets the /rdress undo. */
 export function canSetOwnerSetting(key: OwnerSetting, value: unknown, member: number, ctx: OwnerSettingContext): boolean {
     if (key === "remoteUndo" && member === ctx.strictLockedBy) return true;
     if (!ctx.isOwner(member)) return false;
-    return true;
+    return !(key === "padlocksEnabled" && value === false && ctx.padlocksRequired);
 }
 
 const isMember = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;

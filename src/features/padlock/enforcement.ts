@@ -2,7 +2,7 @@
 import { cloneDeep } from "lodash-es";
 import { TIMING } from "@/config";
 import { colorsEqual, comparablePropertiesEqual, craftsEqual } from "@/core/items";
-import { resolveSafeBaseLock, type BaseLock } from "@/core/roles";
+import { canPutPadlock, resolveSafeBaseLock, type BaseLock } from "@/core/roles";
 import type { PadlockSettings } from "@/core/types";
 import { modStorage, saveStorage, schedulePersist, scheduleSave } from "@/storage";
 import { isExternalContext, isSelfSyncSuppressed, restoreCooldown, runInternal } from "./guards";
@@ -11,8 +11,8 @@ import { announce, repeated } from "./announce";
 import { trustedNow } from "./clock";
 import { logPadlockEvent } from "./eventLog";
 import { groupOf, hasBaseLock, isMarked, mark, unmark } from "./marker";
-import { getPadlockSettings, getSavedItemData, hasKeyToPadlock, memberHoldsKeyTo, playerLockGroups, playerLocks, registerPadlock, removePadlockEntry, playerOutfitLockedFor, detachFromSync } from "./registry";
-import { wearerLockState } from "./relations";
+import { canPutPadlockOn, getPadlockSettings, getSavedItemData, hasKeyToPadlock, memberHoldsKeyTo, playerLockGroups, playerLocks, registerPadlock, removePadlockEntry, playerOutfitLockedFor, detachFromSync } from "./registry";
+import { relationshipWithPlayer, wearerLockState } from "./relations";
 import { clothesChangedSince, clothingBundle, putClothesBack, putMissingClothesBack, wornState, type WornState } from "./worn";
 import { trackOnlineTime } from "./onlineTimer";
 import { logger } from "@/sdk/log";
@@ -90,7 +90,8 @@ function acceptKeyholderChanges(controller: number): void {
 
 /** Padlocks added through /rdress belong to the controller if their role can put one; others come off. */
 function acceptRemotePadlocks(controller: number): void {
-    const allowed = !restoreCooldown.active;
+    if (!modStorage.padlock.enabled) return;
+    const allowed = !restoreCooldown.active && canPutPadlock(modStorage.padlock.putMinimumRole, relationshipWithPlayer(controller));
     const locks = playerLocks();
     let changed = false;
     for (const item of Player.Appearance) {
@@ -203,7 +204,7 @@ function handleUnregisteredLocks(source: Character | null): { appearanceChanged:
         const sourceNumber = source?.MemberNumber;
         const sourceMatches = typeof sourceNumber === "number" &&
             (source!.IsPlayer() || !Number.isInteger(lockMember) || lockMember === sourceNumber);
-        if (!source || !sourceMatches || restoreCooldown.active) {
+        if (!source || !sourceMatches || restoreCooldown.active || !canPutPadlockOn(source, Player)) {
             unmark(item);
             runInternal(() => InventoryUnlock(Player, group));
             appearanceChanged = true;
@@ -230,7 +231,7 @@ function handleUnregisteredLocks(source: Character | null): { appearanceChanged:
  * `selfChange`: sent by the wearer's own game.
  */
 export function checkPadlocks(source: Character | null, forceRestore = false, selfChange = false): void {
-    if (checking) return;
+    if (!modStorage.padlock.enabled || checking) return;
     checking = true;
     try {
         for (const group of [...pendingRemotePadlocks.keys()]) tryRegisterPendingPadlock(group);
@@ -326,7 +327,7 @@ export function onPlayerAppearanceChange(source: Character | null): void {
 }
 
 export function outfitBeforeChange(sourceNumber: unknown, group?: string): WornState | null {
-    if (restoreCooldown.active) return null;
+    if (!modStorage.padlock.enabled || restoreCooldown.active) return null;
     if (typeof sourceNumber !== "number" || sourceNumber === Player.MemberNumber) return null;
     // Item zones stay open to everyone: only clothes are locked.
     if (group && (playerLocks()[group as Group] || AssetGroupGet(Player.AssetFamily, group as AssetGroupName)?.Category === "Item")) return null;
@@ -346,7 +347,7 @@ export function restoreOutfit(state: WornState): boolean {
 }
 
 function outfitLockActive(): boolean {
-    return playerLockGroups().some((group) => !!getPadlockSettings(Player, group)?.lockOutfit);
+    return !!modStorage.padlock.enabled && playerLockGroups().some((group) => !!getPadlockSettings(Player, group)?.lockOutfit);
 }
 
 /** Dropped once no lock holds the outfit. */
@@ -465,7 +466,8 @@ export function startWatchdog(): void {
         trackOnlineTime();
         rememberLockedOutfit();
         if (restoreCooldown.active || playerLockGroups().length === 0) return;
+        // Timers expire even when the feature is disabled, otherwise a timed padlock would never open.
         expireTimers();
-        watchTampering();
+        if (modStorage.padlock.enabled) watchTampering();
     }, TIMING.watchdogInterval);
 }

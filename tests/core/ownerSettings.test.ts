@@ -4,18 +4,24 @@ import { PutRole } from "@/core/roles";
 
 const OWNER = 200;
 const LOCKER = 300;
-const ctx = () => ({ isOwner: (member: number) => member === OWNER, strictLockedBy: LOCKER });
+const ctx = (padlocksRequired = false) => ({ isOwner: (member: number) => member === OWNER, strictLockedBy: LOCKER, padlocksRequired });
 
 describe("canSetOwnerSetting", () => {
-    it("lets the owner set supported wearer settings", () => {
+    it("lets the owner set everything", () => {
+        expect(canSetOwnerSetting("putMinimumRole", PutRole.FRIEND, OWNER, ctx())).toBe(true);
         expect(canSetOwnerSetting("notifyOthers", false, OWNER, ctx())).toBe(true);
-        expect(canSetOwnerSetting("antiGarble", true, OWNER, ctx())).toBe(true);
+        expect(canSetOwnerSetting("padlocksEnabled", false, OWNER, ctx())).toBe(true);
     });
 
     it("lets whoever locked strict mode set only the /rdress undo", () => {
         expect(canSetOwnerSetting("remoteUndo", false, LOCKER, ctx())).toBe(true);
         expect(canSetOwnerSetting("allowStrictLock", true, LOCKER, ctx())).toBe(false);
         expect(canSetOwnerSetting("remoteUndo", false, 400, ctx())).toBe(false);
+    });
+
+    it("never turns padlocks off while worn or in strict mode", () => {
+        expect(canSetOwnerSetting("padlocksEnabled", false, OWNER, ctx(true))).toBe(false);
+        expect(canSetOwnerSetting("padlocksEnabled", true, OWNER, ctx(true))).toBe(true);
     });
 });
 
@@ -26,11 +32,12 @@ describe("settings lock", () => {
         expect(settingsLockBinds({}, () => true)).toBe(false);
     });
 
-    it("validates supported values and saved data", () => {
+    it("validates values and saved data", () => {
+        expect(isOwnerSettingValue("putMinimumRole", PutRole.OWNER)).toBe(true);
+        expect(isOwnerSettingValue("putMinimumRole", "nobody")).toBe(false);
+        expect(isOwnerSettingValue("remoteUndo", "yes")).toBe(false);
         expect(isOwnerSettingValue("antiDeafRole", PutRole.LOVER)).toBe(true);
         expect(isOwnerSettingValue("antiDeafRole", true)).toBe(false);
-        expect(isOwnerSettingValue("remoteUndo", "yes")).toBe(false);
-        expect(isOwnerSettingValue("notifyOthers", false)).toBe(true);
         expect(sanitizeSettingsLock({ settingsLockedBy: OWNER, settingsLockedByName: "Mistress" })).toEqual({ settingsLockedBy: OWNER, settingsLockedByName: "Mistress" });
         expect(sanitizeSettingsLock({ settingsLockedBy: "200" })).toEqual({});
     });

@@ -172,11 +172,6 @@ export class SoleKeyAnswerMessage extends TargetedMessage {
     answer!: "pending" | "accepted" | "refused";
 }
 
-export class SelfSoleKeyRequestMessage extends TargetedMessage {
-    @ValidateWith((dto: SelfSoleKeyRequestMessage) => isItemGroupName(dto.groupName))
-    groupName!: AssetGroupItemName;
-}
-
 export class CombinationResultMessage {
     @IsString()
     @MaxLength(40)

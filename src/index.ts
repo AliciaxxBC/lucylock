@@ -5,6 +5,7 @@ import { loadRemoteControl } from "@/features/remoteControl";
 import { t } from "@/i18n";
 import { bootstrap } from "@/sdk/bootstrap";
 import { logger, runStep } from "@/sdk/log";
+import { toasts } from "@/sdk/ui/toasts";
 import { loadStorage } from "@/storage";
 import { registerSettingsMenu } from "@/ui/settingsMenu";
 import { setModalTheme } from "@/sdk/ui/modal";
@@ -34,9 +35,10 @@ async function initialize(): Promise<void> {
         return false;
     });
     if (ok && padlock) {
-        logger.log(`${MOD_NAME} ready (${MOD_VERSION}).`);
+        logger.log(`Ready! ${MOD_VERSION}`);
+        toasts.success({ title: t("toasts.mod_loaded", { name: MOD_NAME }), message: MOD_VERSION, duration: 4000 });
     } else {
-        logger.error(`${MOD_NAME} failed to initialize (${MOD_VERSION}).`);
+        toasts.error({ title: t("toasts.mod_failed", { name: MOD_NAME }), message: MOD_VERSION, duration: 10000 });
     }
     runStep(announceUpdateIfNeeded);
     runStep(announceSaveResetIfNeeded);

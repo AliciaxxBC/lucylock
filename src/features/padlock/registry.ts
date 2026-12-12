@@ -1,6 +1,5 @@
 import { cloneDeep } from "lodash-es";
-import { PADLOCK_ASSET_NAME } from "@/config";
-import { canSetKeyHolderRole, canUseBaseLock, hasKeyByRole, KeyHolderRole, minimumRoleForBaseLock, BaseLock, type Relationship } from "@/core/roles";
+import { canPutPadlock, canSetKeyHolderRole, canUseBaseLock, hasKeyByRole, KeyHolderRole, minimumRoleForBaseLock, BaseLock, type Relationship } from "@/core/roles";
 import { findSyncedConfig, isGroupSyncedWith, pruneSyncedConfigs, withGroupsAssigned, withoutGroups } from "@/core/syncGroups";
 import type { RemovalKind } from "@/core/eventLog";
 import type { PadlockConfig, PadlockEntry, PadlockSettings, SavedItem } from "@/core/types";
@@ -24,7 +23,7 @@ export function playerCheatsBlocked(): boolean {
     const groups = playerLockGroups();
     if (groups.length === 0) return false;
     if (modStorage.padlock.strict === true) return true;
-    return groups.some((group) => getPadlockSettings(Player, group)?.preventCheatCommands);
+    return !!modStorage.padlock.enabled && groups.some((group) => getPadlockSettings(Player, group)?.preventCheatCommands);
 }
 
 /** The entry, or its synced configuration if synced. */
@@ -75,7 +74,8 @@ export function selfSetupEndsAt(wearer: Character, group: Group): number | null 
 
 /** Only the placer (never the wearer) and the wearer's BC owner hold a key; no combination opens it. */
 export function hasSoleKey(wearer: Character | null | undefined, group: Group): boolean {
-    return !!getPadlockSettings(wearer, group)?.soleKey;
+    const settings = getPadlockSettings(wearer, group);
+    return !!settings?.soleKey && settings.owner !== wearer?.MemberNumber;
 }
 
 /** Like {@link hasKeyToPadlock}, ignoring whether `actor` can use their hands. */
@@ -90,10 +90,7 @@ function holdsKeyAs(group: Group, member: number, wearer: Character, relationshi
     if (!settings) return false;
     // Self-placed: no key for the wearer once the setup window is over.
     if (member === wearer.MemberNumber && settings.owner === member) return selfSetupEndsAt(wearer, group) !== null;
-    if (settings.soleKey) {
-        if (settings.owner === wearer.MemberNumber) return settings.memberNumbers?.includes(member) ?? false;
-        return member === settings.owner || relationship().isOwner;
-    }
+    if (settings.soleKey && settings.owner !== wearer.MemberNumber) return member === settings.owner || relationship().isOwner;
     if (member === settings.owner || settings.memberNumbers?.includes(member)) return true;
     return hasKeyByRole(settings.minimumRole, relationship());
 }
@@ -101,7 +98,7 @@ function holdsKeyAs(group: Group, member: number, wearer: Character, relationshi
 /** The wearer is held too, unless she holds a key (self-setup window, listed member). */
 function outfitLocked(wearer: Character, holdsKey: (group: Group) => boolean): boolean {
     const storage = storageOf(wearer);
-    if (!storage?.padlock) return false;
+    if (!storage?.padlock.enabled) return false;
     return (Object.keys(storage.padlock.locks ?? {}) as Group[]).some((group) =>
         !!getPadlockSettings(wearer, group)?.lockOutfit && !holdsKey(group));
 }
@@ -120,10 +117,9 @@ export function playerOutfitLockedFor(member: number): boolean {
 }
 
 export function canPutPadlockOn(actor: Character, wearer: Character): boolean {
-    // Match Bondage Club's native item-permission gate. This helper is used by Lucy's
-    // optional /dlock command; the regular inventory menu is checked by BC itself.
-    if (actor.MemberNumber !== Player.MemberNumber) return false;
-    return !InventoryIsPermissionBlocked(wearer, PADLOCK_ASSET_NAME, "ItemMisc");
+    const storage = storageOf(wearer);
+    if (!storage?.padlock.enabled) return false;
+    return canPutPadlock(storage.padlock.putMinimumRole, relationshipBetween(actor, wearer));
 }
 
 export function canSetKeyHolderRoleOn(actor: Character, wearer: Character, role: KeyHolderRole): boolean {

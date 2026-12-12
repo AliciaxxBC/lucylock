@@ -73,7 +73,7 @@ export function registerStrictRemote(): void {
     });
 }
 
-const BUTTON_ID = "divine-padlock-strict";
+const BUTTON_ID = "lucylock-strict";
 const CANVAS_BUTTON = [160, 60, 60] as const;
 
 const sheetIsDom = () => !!document.getElementById("information-sheet-screen");
