@@ -9,9 +9,19 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.match(loader, /@name\s+Lucy Lock\b/);
   assert.match(loader, /@version\s+0\.2\.4/);
   assert.match(loader, /@include\s+\/\^https:/);
-  assert.ok(loader.includes('bondageprojects\\.com'));
-  assert.ok(loader.includes('bondage-(europe|asia)\\.com'));
-  assert.ok(loader.includes('bondage-europe\\.com'));
+  const includeLine = loader.split(/\\r?\\n/).find(line => line.trim().startsWith('// @include'));
+  assert.ok(includeLine, 'userscript include rule must exist');
+  const includeLiteral = includeLine.match(/\\/.*\\/([a-z]*)$/);
+  assert.ok(includeLiteral, 'userscript include rule must be a regular expression');
+  const closingSlash = includeLiteral[0].lastIndexOf('/');
+  const hostPattern = new RegExp(includeLiteral[0].slice(1, closingSlash), includeLiteral[1]);
+  for (const url of [
+    'https://www.bondageprojects.elementfx.com/R123/',
+    'https://www.bondage-europe.com/R123/',
+    'https://www.bondageeurope.com/R123/',
+    'https://www.bondageprojects.com/R123/',
+    'https://www.bondage-asia.com/club/R123/'
+  ]) assert.ok(hostPattern.test(url), `Lucy loader should match ${url}`);
   assert.ok(loader.split(/\r?\n/).some(line =>
     line.trim().startsWith("// @exclude") && line.includes("*://*/changelog.html*")
   ));
