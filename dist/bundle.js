@@ -1769,7 +1769,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
         this.setStatus("A secure request ID or player identity was unavailable; no lock request was sent.");
         return;
       }
-      this.outgoingLockRequests.set(requestId, wearer);
+      const now = Date.now();
+      for (const [id, pending] of this.outgoingLockRequests) {
+        if (pending.expiresAt <= now) this.outgoingLockRequests.delete(id);
+      }
+      if (this.outgoingLockRequests.size >= LOCK_REQUEST_LIMIT) {
+        this.setStatus("Too many Lucy Lock requests are pending. Wait for an existing request to finish or expire.");
+        return;
+      }
+      this.outgoingLockRequests.set(requestId, {
+        wearerMemberNumber: wearer,
+        expiresAt: now + LOCK_REQUEST_TTL_MS
+      });
       const sent = this.messaging.send("lock:request", {
         requestId,
         wearerMemberNumber: wearer,
@@ -2138,7 +2149,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         const requestId = data.requestId;
         const me = this.adapter.playerMemberNumber();
         const senderMember = sender?.MemberNumber;
-        if (typeof requestId !== "string" || !validMember3(senderMember) || !me || data.forMember !== me || this.outgoingLockRequests.get(requestId) !== senderMember || typeof data.ok !== "boolean" || typeof data.message !== "string") return;
+        if (typeof requestId !== "string" || !validMember3(senderMember) || !me || data.forMember !== me || this.outgoingLockRequests.get(requestId)?.wearerMemberNumber !== senderMember || (this.outgoingLockRequests.get(requestId)?.expiresAt ?? 0) <= Date.now() || typeof data.ok !== "boolean" || typeof data.message !== "string") return;
         this.outgoingLockRequests.delete(requestId);
         this.setStatus(data.message.slice(0, 240));
       });
