@@ -87,7 +87,6 @@
 
         script.onload = function () {
             script.remove();
-            console.info("[Lucy Lock Loader] Runtime bundle downloaded and injected.");
         };
 
         script.onerror = function () {
