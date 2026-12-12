@@ -9,3 +9,8 @@ declare module "bondage-club-mod-sdk" {
   const sdk: ModSDK;
   export default sdk;
 }
+
+declare module "*.svg" {
+  const dataUrl: string;
+  export default dataUrl;
+}
