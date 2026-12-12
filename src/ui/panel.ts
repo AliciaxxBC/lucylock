@@ -31,8 +31,12 @@ export class LucyLockPanel {
     private readonly integration: LockIntegration
   ) {}
 
-  mount(): void {
-    if (this.host || !document.body) return;
+  mount(expanded = true): void {
+    if (this.host) {
+      if (expanded) this.root?.querySelector("#window")?.classList.remove("min");
+      return;
+    }
+    if (!document.body) return;
     this.host = document.createElement("div");
     this.host.id = "lucy-lock-root";
     this.root = this.host.attachShadow({ mode: "open" });
@@ -53,6 +57,7 @@ export class LucyLockPanel {
         <div id="toast" class="toast hidden" role="status"></div>
       </section>`;
     document.body.appendChild(this.host);
+    if (!expanded) this.root.querySelector("#window")?.classList.add("min");
     this.root.addEventListener("click", event => { void this.click(event); });
     this.root.addEventListener("submit", event => { void this.submit(event); });
     this.root.addEventListener("change", event => {
@@ -74,6 +79,11 @@ export class LucyLockPanel {
   /** Repaint the current page when Bondage Club calls the extension's run/resize callbacks. */
   refresh(): void {
     this.render();
+  }
+
+  /** Keep a small running indicator after the native Extensions page closes. */
+  minimize(): void {
+    this.root?.querySelector("#window")?.classList.add("min");
   }
 
   /** Remove the panel and release subscriptions when the Extensions page is closed. */
@@ -108,11 +118,13 @@ export class LucyLockPanel {
   private renderHeaderStatus(): void {
     const status = this.root?.querySelector<HTMLElement>("#integration-status");
     if (!status) return;
+    const detail = this.integration.getLastStatus();
+    status.title = detail || "Waiting for Bondage Club integration.";
     if (this.integration.isReady()) {
       status.textContent = "● LIVE GAME INTEGRATION ACTIVE";
       status.classList.add("ready");
     } else {
-      status.textContent = "● BONDAGE CLUB INTEGRATION NOT READY";
+      status.textContent = detail ? `● ${detail}` : "● WAITING FOR BONDAGE CLUB INTEGRATION";
       status.classList.remove("ready");
     }
   }
@@ -136,6 +148,9 @@ export class LucyLockPanel {
     if (this.page === "home") {
       const runtime = this.runtime.status();
       const active = locks.filter(record => record.status === "active").length;
+      const failedServices = runtime.filter(item => item.status === "failed");
+      const startupDetail = this.integration.getLastStatus()
+        || failedServices.map(item => `${item.name}: ${item.error ?? "unknown error"}`).join("; ");
       content.innerHTML = `
         <h2 class="title">Your lock framework</h2>
         <p class="muted">A live Bondage Club lock with an explicit sole keyholder, wearer-side inventory verification, room messaging and bounded repair handling.</p>
@@ -146,8 +161,10 @@ export class LucyLockPanel {
           <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
         </div>
         <div class="notice ${this.integration.isReady() ? "success" : "warn"}">
-          <b>${this.integration.isReady() ? "Game hooks are active." : "Integration is not ready."}</b>
-          ${this.integration.isReady() ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected." : "The lock interface is waiting for Bondage Club's R134 APIs and player data."}
+          <b>${this.integration.isReady() ? "Game hooks are active." : failedServices.length ? "Integration startup failed." : "Integration is not ready."}</b>
+          ${this.integration.isReady()
+            ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected."
+            : esc(startupDetail || "Waiting for Bondage Club's player data and required APIs.")}
         </div>
         <div class="section"><h3>Current player</h3>
           <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
@@ -328,6 +345,11 @@ export class LucyLockPanel {
   private async click(event: Event): Promise<void> {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const windowElement = this.root?.querySelector("#window");
+    if (windowElement?.classList.contains("min") && target.closest("#drag") && !target.closest("button")) {
+      windowElement.classList.remove("min");
+      return;
+    }
     const navigation = target.closest<HTMLElement>("[data-page]");
     if (navigation?.dataset.page) {
       this.page = navigation.dataset.page as Page;
