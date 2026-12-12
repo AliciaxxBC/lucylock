@@ -72,7 +72,7 @@ test('self padlock selection is not blocked by Divine-external CanInteract gatin
   const localEnd = integration.indexOf('private sendRemoteLockRequest(target: any, itemOrGroup: any)', localStart);
   assert.ok(remoteStart >= 0 && localStart > remoteStart && localEnd > localStart);
   const remoteEligibility = integration.slice(remoteStart, localStart);
-  const localEligibility = integration.slice(localStart, localEnd).replace(/^\\s*\\/\\/.*$/gm, '');
+  const localEligibility = integration.slice(localStart, localEnd).split(String.fromCharCode(10)).filter(line => !line.trim().startsWith('//')).join(String.fromCharCode(10));
   assert.match(remoteEligibility, /playerCanInteract\\(\\)/);
   assert.doesNotMatch(localEligibility, /playerCanInteract\\(\\)|CanInteract/);
 });
