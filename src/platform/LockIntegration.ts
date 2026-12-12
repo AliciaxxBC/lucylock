@@ -90,7 +90,6 @@ export class LockIntegration {
       // As in Divine, make the custom padlock a real BC asset before installing
       // the protection hooks. Asset registration has its own readiness wait.
       await registerLucyPadlockAsset();
-      console.info("[Lucy Lock] Native ItemMisc padlock asset registered.");
 
       const game = globalThis as any;
       for (const [name, value] of [
