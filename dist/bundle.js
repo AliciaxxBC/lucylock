@@ -1467,6 +1467,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         hookGameFunction("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
           const result = this.runServerSync(() => next(args));
           return Promise.resolve(result).then(async (value) => {
+            await this.recoverOrphanedLucyLocks();
             await this.reconcileLocal(null, true);
             this.network.publishLocal();
             return value;
