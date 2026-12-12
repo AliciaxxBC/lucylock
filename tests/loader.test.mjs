@@ -9,7 +9,7 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.match(loader, /@name\s+Lucy Lock\b/);
   assert.match(loader, /@version\s+0\.2\.3/);
   assert.match(loader, /@include\s+\/\^https:/);
-  assert.ok(loader.split(/\\r?\\n/).some(line =>
+  assert.ok(loader.split(/\r?\n/).some(line =>
     line.trim().startsWith("// @exclude") && line.includes("*://*/changelog.html*")
   ));
   assert.match(loader, /@inject-into\s+page/);
