@@ -48,7 +48,7 @@ test('padlock display methods follow Divine for descriptions, preview icons, and
   assert.match(integration, /InventoryTogglePermission/);
   assert.match(integration, /DialogInventoryAdd/);
   assert.match(integration, /DialogGetLockIcon/);
-  assert.match(integration, /this\.canSelectLocalLock\(target\)/);
+  assert.match(integration, /this\.canSelectLocalLock\(target, group\)/);
   assert.match(integration, /subscribeLocalLockSelection/);
   assert.match(integration, /this\.localLockSelectionListeners/);
 });
@@ -75,4 +75,17 @@ test('self padlock selection is not blocked by Divine-external CanInteract gatin
   const localEligibility = integration.slice(localStart, localEnd).split(String.fromCharCode(10)).filter(line => !line.trim().startsWith('//')).join(String.fromCharCode(10));
   assert.match(remoteEligibility, /playerCanInteract\\(\\)/);
   assert.doesNotMatch(localEligibility, /playerCanInteract\\(\\)|CanInteract/);
+});
+
+
+test('native self-picker visibility is not blocked by focus checks or wearer CanInteract', () => {
+  const permissionStart = integration.indexOf('hookGameFunction("InventoryIsPermissionBlocked"');
+  const dialogStart = integration.indexOf('hookGameFunctionIfAvailable("DialogInventoryAdd"');
+  const toggleStart = integration.indexOf('hookGameFunctionIfAvailable("InventoryTogglePermission"');
+  const inventoryLock = integration.slice(integration.indexOf('private installLockHooks()'), permissionStart);
+  const permissions = integration.slice(permissionStart, dialogStart);
+  const dialog = integration.slice(dialogStart, toggleStart);
+  assert.match(inventoryLock, /this\.canSelectLocalLock\(target, group\)/);
+  assert.match(permissions, /if \(target\?\.IsPlayer\?\.\(\)\) \{[\s\S]*?return false;/);
+  assert.match(dialog, /target\?\.IsPlayer\?\.\(\)[\s\S]*?\?\s*true\s*:\s*this\.canRequestRemoteLock\(target\)/);
 });
