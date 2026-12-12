@@ -107,7 +107,7 @@ export class LucyLockPanel {
         '<section class="workspace">' +
           '<header class="topbar"><div class="breadcrumb">Lucy Lock <span>/</span> <b id="page-name">Overview</b></div>' +
             '<div class="top-actions"><span class="version-tag">v' + APP_VERSION + '</span>' +
-            '<button class="btn secondary exit-button" data-action="exit" type="button">× <span>${this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock"}</span></button></div>' +
+            '<button class="btn secondary exit-button" data-action="exit" type="button">× <span>' + (this.openedFromExtensions ? "Back to Extensions" : "Close Lucy Lock") + '</span></button></div>' +
           '</header>' +
           '<main class="content" id="content"></main>' +
           '<footer class="workspace-footer">ONE KEYHOLDER · NO OWNER UNLOCK EXCEPTION · LOCAL CLIENT ENFORCEMENT</footer>' +
