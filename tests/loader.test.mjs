@@ -7,7 +7,7 @@ const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.me
 
 test('main userscript installs on Bondage Club and updates from the main branch', () => {
   assert.match(loader, /@name\s+Lucy Lock\b/);
-  assert.match(loader, /@version\s+0\.2\.5/);
+  assert.match(loader, /@version\s+0\.2\.6/);
   assert.match(loader, /@include\s+\/\^https:/);
   const includeLine = loader.split(/\r?\n/).find(line => line.trim().startsWith('// @include'));
   assert.ok(includeLine, 'userscript include rule must exist');
