@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.7";
+  var APP_VERSION = "0.2.8";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -2919,9 +2919,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/ui/styles.ts
   var PANEL_CSS = `
-:host{all:initial;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;z-index:2147483000}
+:host{all:initial;position:fixed;inset:0;pointer-events:none;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;z-index:2147483647}
 *{box-sizing:border-box}
-#window{position:fixed;right:24px;bottom:24px;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a84279;border-radius:16px;background:linear-gradient(155deg,#241421,#120d17 62%);box-shadow:0 18px 70px #000b}
+#window{position:fixed;z-index:2147483647;pointer-events:auto;right:24px;bottom:24px;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a84279;border-radius:16px;background:linear-gradient(155deg,#241421,#120d17 62%);box-shadow:0 18px 70px #000b}
 #window.min{width:58px;height:58px;border-radius:50%}
 #window.min .body,#window.min .brand,#window.min .actions-head{display:none}
 #window.min header{justify-content:center;padding:10px;border:0}
@@ -3436,8 +3436,71 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     return true;
   }
 
+  // src/ui/startupNotice.ts
+  var noticeHost = null;
+  var dismissedState = null;
+  function showStartupNotice(state, message, openPanel) {
+    if (dismissedState === state) return;
+    if (!document.body) {
+      document.addEventListener("DOMContentLoaded", () => showStartupNotice(state, message, openPanel), { once: true });
+      return;
+    }
+    if (!noticeHost) {
+      noticeHost = document.createElement("div");
+      noticeHost.id = "lucy-lock-startup-notice";
+      const root2 = noticeHost.attachShadow({ mode: "open" });
+      root2.innerHTML = '<style>:host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none}*{box-sizing:border-box}.card{position:fixed;top:18px;right:18px;width:350px;max-width:calc(100vw - 32px);padding:15px 16px;border:1px solid #a84279;border-radius:14px;background:linear-gradient(145deg,#2a1726,#120d17 75%);box-shadow:0 12px 42px #000b;color:#fcecf5;font:13px/1.45 Inter,Segoe UI,Arial,sans-serif;pointer-events:auto}.head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mark{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #c86a9d;border-radius:10px;background:#572b46;color:#ffe4f2;font-weight:900;letter-spacing:-1px}.title{color:#ffe1ef;font-size:14px;font-weight:800}.message{margin:0 0 12px;color:#d9bdcd;overflow-wrap:anywhere}.actions{display:flex;justify-content:flex-end;gap:7px}button{border:1px solid #9c4e79;border-radius:8px;padding:7px 12px;background:#552742;color:#ffe6f3;font:700 12px Inter,Segoe UI,Arial,sans-serif;cursor:pointer}button.secondary{background:transparent;border-color:#654458;color:#d7baca}.working .mark{background:#24402e;border-color:#6e9a7a;color:#d5f3dc}.warning .mark{background:#49351e;border-color:#a17a43;color:#ffe0b0}.error .mark{background:#512432;border-color:#b65d75;color:#ffdce4}</style><section class="card" role="status" aria-live="polite"><div class="head"><div class="mark">LL</div><div class="title" id="title"></div></div><p class="message" id="message"></p><div class="actions"><button type="button" class="secondary" id="open" hidden>Open Lucy Lock</button><button type="button" id="close">Close</button></div></section>';
+      document.body.appendChild(noticeHost);
+    }
+    const root = noticeHost.shadowRoot;
+    const card = root?.querySelector(".card");
+    const title = root?.querySelector("#title");
+    const content = root?.querySelector("#message");
+    const close = root?.querySelector("#close");
+    const open = root?.querySelector("#open");
+    if (!root || !card || !title || !content || !close || !open) return;
+    card.className = "card " + state;
+    title.textContent = state === "working" ? "Lucy Lock is working" : state === "error" ? "Lucy Lock could not start" : state === "warning" ? "Lucy Lock needs attention" : state === "starting" ? "Lucy Lock is starting" : "Lucy Lock is loading";
+    content.textContent = message;
+    open.hidden = typeof openPanel !== "function";
+    close.onclick = () => {
+      dismissedState = state;
+      noticeHost?.remove();
+      noticeHost = null;
+    };
+    open.onclick = () => {
+      dismissedState = state;
+      noticeHost?.remove();
+      noticeHost = null;
+      openPanel?.();
+    };
+  }
+
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.7");
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.8");
+  function publishStatus(state, message, panel) {
+    const status = {
+      version: APP_VERSION,
+      state,
+      message,
+      ...panel ? { open: () => panel.mount(true) } : {}
+    };
+    window.LucyLockStatus = status;
+    showStartupNotice(state, message, panel ? () => panel.mount(true) : void 0);
+    if (state === "error") console.error("[" + APP_NAME + "] " + message);
+    else if (state === "warning") console.warn("[" + APP_NAME + "] " + message);
+    else console.info("[" + APP_NAME + "] " + message);
+  }
+  async function waitForLoggedInPlayer(adapter) {
+    const waitForLogin = globalThis.ServerIsLoggedInAsync;
+    if (typeof waitForLogin === "function") {
+      try {
+        await waitForLogin.call(globalThis);
+      } catch {
+      }
+    }
+    await adapter.waitForPlayer();
+  }
   async function waitForPreferenceRegistrationApi() {
     while (typeof globalThis.PreferenceRegisterExtensionSetting !== "function") {
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -3447,79 +3510,116 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     const guarded = window;
     if (guarded[GUARD]) return;
     guarded[GUARD] = true;
+    publishStatus("loading", "The Lucy Lock runtime loaded. Waiting for Bondage Club player data and login.");
     try {
-      registerLucyMod();
-      console.info(`[${APP_NAME}] Registered in the shared Mod SDK metadata registry (window.bcModSdk.getModsInfo()).`);
-    } catch (error) {
-      console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
-    }
-    const adapter = new BondageClubAdapter();
-    try {
-      await adapter.waitForPlayer();
-    } catch (error) {
-      console.error(`[${APP_NAME}] Player data did not become ready; Lucy Lock was not started.`, error);
-      return;
-    }
-    const storage = new StorageManager(preferredStorage());
-    const initial = storage.load();
-    storage.save(initial);
-    const runtime = new RuntimeManager();
-    let monitor = null;
-    const feature = new PadlockFeature(
-      initial,
-      (state) => storage.save(state),
-      async () => {
-        await monitor?.refreshBaseline();
+      try {
+        registerLucyMod();
+        console.info("[" + APP_NAME + "] Registered with the Bondage Club Mod SDK.");
+      } catch (error) {
+        console.error("[" + APP_NAME + "] Early Mod SDK registration failed; will retry after login.", error);
       }
-    );
-    const integration = new LockIntegration(feature, adapter);
-    const features = new FeatureRegistry();
-    features.register({
-      id: "padlock-core",
-      name: "Padlock Engine",
-      description: "Lock registry, strict permissions, accepted handoffs and audit history.",
-      start: () => () => void 0
-    });
-    monitor = new TamperMonitor({
-      readFingerprint: async () => sha256Hex(storage.readRaw() ?? "<empty-storage>"),
-      repairFromTrustedSnapshot: () => feature.restoreLastKnownGood(),
-      onTamper: (event) => {
-        console.warn(`[${APP_NAME}] Persistent-state mismatch detected.`, {
-          repairAttempt: event.repairAttempt,
-          detectedAt: event.detectedAt
-        });
-      },
-      intervalMs: initial.settings.watchdogIntervalMs,
-      maxRepairsPerWindow: initial.settings.maxRepairsPerWindow,
-      repairWindowMs: initial.settings.repairWindowMs,
-      cooldownMs: initial.settings.cooldownMs
-    });
-    for (const registeredFeature of features.list()) {
-      runtime.register(registeredFeature.id, registeredFeature.start);
-    }
-    runtime.register("game-integration", () => integration.start());
-    if (initial.settings.watchdogEnabled) {
-      runtime.register("storage-integrity-watchdog", () => monitor.start());
-    }
-    const panel = new LucyLockPanel(feature, runtime, adapter, integration);
-    panel.mount(false);
-    void waitForPreferenceRegistrationApi().then(() => {
-      if (!registerSettingsMenu(panel)) {
-        throw new Error("PreferenceRegisterExtensionSetting was present but Lucy Lock was not registered.");
+      const adapter = new BondageClubAdapter();
+      await waitForLoggedInPlayer(adapter);
+      publishStatus("starting", "Bondage Club player data is ready. Initialising Lucy Lock's native padlock and game hooks.");
+      const storage = new StorageManager(preferredStorage());
+      const initial = storage.load();
+      storage.save(initial);
+      const runtime = new RuntimeManager();
+      let monitor = null;
+      const feature = new PadlockFeature(
+        initial,
+        (state) => storage.save(state),
+        async () => {
+          await monitor?.refreshBaseline();
+        }
+      );
+      const integration = new LockIntegration(feature, adapter);
+      const features = new FeatureRegistry();
+      features.register({
+        id: "padlock-core",
+        name: "Padlock Engine",
+        description: "Lock registry, strict permissions, accepted handoffs and audit history.",
+        start: () => () => void 0
+      });
+      monitor = new TamperMonitor({
+        readFingerprint: async () => sha256Hex(storage.readRaw() ?? "<empty-storage>"),
+        repairFromTrustedSnapshot: () => feature.restoreLastKnownGood(),
+        onTamper: (event) => {
+          console.warn("[" + APP_NAME + "] Persistent-state mismatch detected.", {
+            repairAttempt: event.repairAttempt,
+            detectedAt: event.detectedAt
+          });
+        },
+        intervalMs: initial.settings.watchdogIntervalMs,
+        maxRepairsPerWindow: initial.settings.maxRepairsPerWindow,
+        repairWindowMs: initial.settings.repairWindowMs,
+        cooldownMs: initial.settings.cooldownMs
+      });
+      for (const registeredFeature of features.list()) {
+        runtime.register(registeredFeature.id, registeredFeature.start);
       }
-      console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
-    }).catch((error) => {
-      console.error(`[${APP_NAME}] Could not register the Preferences > Extensions entry.`, error);
-    });
-    window.addEventListener("pagehide", () => {
-      panel.unmount();
-      void runtime.stopAll();
-    }, { once: true });
-    try {
-      await runtime.startAll();
-      console.info(`[${APP_NAME}] ${APP_VERSION} live integration is ready.`);
+      runtime.register("game-integration", () => integration.start());
+      if (initial.settings.watchdogEnabled) {
+        runtime.register("storage-integrity-watchdog", () => monitor.start());
+      }
+      const panel = new LucyLockPanel(feature, runtime, adapter, integration);
+      panel.mount(false);
+      let preferencesRegistered = false;
+      let preferenceError = null;
+      const preferenceRegistration = waitForPreferenceRegistrationApi().then(() => {
+        if (!registerSettingsMenu(panel)) {
+          throw new Error("PreferenceRegisterExtensionSetting was available but Lucy Lock was not registered.");
+        }
+        preferencesRegistered = true;
+        console.info("[" + APP_NAME + "] Registered in Bondage Club Preferences > Extensions.");
+        if (integration.isReady()) {
+          publishStatus(
+            "working",
+            "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
+            panel
+          );
+        }
+      }).catch((error) => {
+        preferenceError = error instanceof Error ? error.message : String(error);
+        console.error("[" + APP_NAME + "] Could not register the Preferences > Extensions entry.", error);
+        if (integration.isReady()) {
+          publishStatus("warning", "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError, panel);
+        }
+      });
+      window.addEventListener("pagehide", () => {
+        panel.unmount();
+        void runtime.stopAll();
+      }, { once: true });
+      try {
+        await runtime.startAll();
+        if (integration.isReady() && preferencesRegistered) {
+          publishStatus(
+            "working",
+            "Version " + APP_VERSION + " is active. The native padlock and Preferences > Extensions entry are registered.",
+            panel
+          );
+        } else if (integration.isReady()) {
+          publishStatus(
+            "warning",
+            preferenceError ? "The lock engine is active, but Preferences > Extensions registration failed: " + preferenceError : "The lock engine is active, but Bondage Club's Preferences > Extensions registration API has not appeared yet.",
+            panel
+          );
+        } else {
+          const failed = runtime.status().filter((item) => item.status === "failed").map((item) => item.name + ": " + (item.error ?? "unknown error")).join("; ");
+          publishStatus("error", failed || "Lucy Lock did not finish starting its Bondage Club integration.", panel);
+        }
+        console.info("[" + APP_NAME + "] " + APP_VERSION + " startup services finished.");
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        const failures = runtime.status().filter((item) => item.status === "failed").map((item) => item.name + ": " + (item.error ?? "unknown error")).join("; ");
+        publishStatus("error", failures || detail, panel);
+        console.error("[" + APP_NAME + "] Startup finished with one or more failed services.", error);
+      }
+      void preferenceRegistration;
     } catch (error) {
-      console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
+      const detail = error instanceof Error ? error.message : String(error);
+      publishStatus("error", "Lucy Lock boot failed: " + detail);
+      console.error("[" + APP_NAME + "] Boot failed.", error);
     }
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
