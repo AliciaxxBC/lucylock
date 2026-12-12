@@ -27,11 +27,12 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
     group = game.AssetGroupGet?.("Female3DCG", "ItemMisc") ?? null;
     groupDefinition = game.AssetFemale3DCG?.find?.((entry: any) => entry.Group === "ItemMisc") ?? null;
     if (group && groupDefinition && typeof game.AssetAdd === "function"
-      && game.AssetFemale3DCGExtended && typeof game.AssetGet === "function"
-      ) break;
+      && typeof game.AssetFemale3DCGExtended === "object" && game.AssetFemale3DCGExtended !== null
+      && typeof game.AssetGet === "function") break;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  if (!group || !groupDefinition || typeof game.AssetAdd !== "function" || !game.AssetFemale3DCGExtended
+  if (!group || !groupDefinition || typeof game.AssetAdd !== "function"
+    || typeof game.AssetFemale3DCGExtended !== "object" || game.AssetFemale3DCGExtended === null
     || typeof game.AssetGet !== "function") {
     throw new Error("The Bondage Club ItemMisc asset system did not become ready; Lucy Lock was not registered.");
   }
