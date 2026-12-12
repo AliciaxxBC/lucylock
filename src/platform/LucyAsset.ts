@@ -72,7 +72,6 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
     throw new Error("Bondage Club's ItemMisc inventory API is unavailable; Lucy Lock cannot appear in the padlock picker.");
   }
   game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
-  console.info("[Lucy Lock] LucyLock registered and added to the ItemMisc padlock inventory.");
 }
 
 function installAssetDisplayHooks(): void {
