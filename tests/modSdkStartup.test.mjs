@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = async path => readFile(new URL(path, import.meta.url), 'utf8');
+const [entry, sdk, integration, asset, runtime, adapter] = await Promise.all([
+  read('../src/index.ts'),
+  read('../src/platform/ModHooks.ts'),
+  read('../src/platform/LockIntegration.ts'),
+  read('../src/platform/LucyAsset.ts'),
+  read('../src/runtime/RuntimeManager.ts'),
+  read('../src/platform/BondageClubAdapter.ts')
+]);
+
+test('Lucy registers with the BC Mod SDK before waiting for player login', () => {
+  const register = entry.indexOf('registerLucyMod();');
+  const waitForPlayer = entry.indexOf('await adapter.waitForPlayer();');
+  assert.ok(register >= 0, 'boot must register Lucy with the Mod SDK');
+  assert.ok(waitForPlayer > register, 'Installed Mods registration must happen before login/player readiness');
+  assert.match(sdk, /candidate\?\.default\?\.registerMod/);
+  assert.match(sdk, /name: "Lucy Lock"/);
+  assert.doesNotMatch(sdk, /allowReplace:\s*true/);
+});
+
+test('the actual padlock asset is registered before integration API preflight', () => {
+  const assetRegistration = integration.indexOf('await registerLucyPadlockAsset();');
+  const preflight = integration.indexOf('for (const [name, value] of [');
+  assert.ok(assetRegistration >= 0);
+  assert.ok(preflight > assetRegistration, 'asset registration must not be skipped by later API validation');
+  assert.match(asset, /AssetGet\("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET\)/);
+  assert.match(asset, /did not register the LucyLock ItemMisc asset/);
+});
+
+test('padlock display methods follow Divine for descriptions, preview icons, and permission toggles', () => {
+  assert.match(asset, /AssetBuildDescription/);
+  assert.match(asset, /ElementButton\._ParseIcons/);
+  assert.match(asset, /tooltipEntry\.textContent = APP_NAME/);
+  assert.match(integration, /InventoryTogglePermission/);
+  assert.match(integration, /DialogInventoryAdd/);
+  assert.match(integration, /DialogGetLockIcon/);
+});
+
+test('integration errors preserve Installed Mods metadata and expose the underlying failure', () => {
+  assert.match(integration, /Could not retain the Installed Mods entry after integration startup failed/);
+  assert.match(runtime, /failures\.push\(`\$\{name\}: \$\{detail\}`\)/);
+});
+
+test('login readiness follows Divine and does not expire while the player is still pre-login', () => {
+  assert.match(adapter, /waitForPlayer\(timeoutMs = Number\.POSITIVE_INFINITY\)/);
+});

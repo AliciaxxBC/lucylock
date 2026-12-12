@@ -38,9 +38,12 @@ export class RuntimeManager {
     const failures: string[] = [];
     for (const name of this.services.keys()) {
       try { await this.start(name); }
-      catch { failures.push(name); }
+      catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        failures.push(`${name}: ${detail}`);
+      }
     }
-    if (failures.length) throw new Error(`Runtime services failed to start: ${failures.join(", ")}`);
+    if (failures.length) throw new Error(`Runtime services failed to start: ${failures.join("; ")}`);
   }
 
   async stop(name: string): Promise<void> {

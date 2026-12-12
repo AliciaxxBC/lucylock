@@ -4,13 +4,14 @@ import { FeatureRegistry } from "./features/FeatureRegistry.js";
 import { PadlockFeature } from "./features/padlock/index.js";
 import { BondageClubAdapter } from "./platform/BondageClubAdapter.js";
 import { LockIntegration } from "./platform/LockIntegration.js";
+import { registerLucyMod } from "./platform/ModHooks.js";
 import { RuntimeManager } from "./runtime/RuntimeManager.js";
 import { TamperMonitor } from "./runtime/TamperMonitor.js";
 import { preferredStorage, StorageManager } from "./storage/StorageManager.js";
 import { LucyLockPanel } from "./ui/panel.js";
 import { registerSettingsMenu } from "./ui/settingsMenu.js";
 
-const GUARD = Symbol.for("lucy-lock.runtime.v0.2.4");
+const GUARD = Symbol.for("lucy-lock.runtime.v0.2.5");
 type GuardedWindow = Window & { [key: symbol]: boolean };
 
 const PREFERENCE_API_WAIT_MS = 15_000;
@@ -29,6 +30,15 @@ async function boot(): Promise<void> {
   const guarded = window as unknown as GuardedWindow;
   if (guarded[GUARD]) return;
   guarded[GUARD] = true;
+
+  // Divine registers with the shared BC Mod SDK before waiting for login.
+  // This is what makes Lucy visible in the pre-login Installed Mods list.
+  try {
+    registerLucyMod();
+    console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.`);
+  } catch (error) {
+    console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
+  }
 
   const adapter = new BondageClubAdapter();
   try {

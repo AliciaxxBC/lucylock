@@ -1,7 +1,18 @@
-import bcModSdk from "bondage-club-mod-sdk";
+import bcModSdkImport from "bondage-club-mod-sdk";
 import { APP_VERSION } from "../config.js";
 
+type ModSdkGlobalApi = typeof bcModSdkImport;
 type Hook = (args: any[], next: (args: any[]) => any) => any;
+
+/** The SDK is CommonJS; the bundled import may expose its API under default. */
+function resolveSdk(imported: unknown): ModSdkGlobalApi {
+  const candidate = imported as Partial<ModSdkGlobalApi> & { default?: ModSdkGlobalApi };
+  if (typeof candidate?.registerMod === "function") return candidate as ModSdkGlobalApi;
+  if (typeof candidate?.default?.registerMod === "function") return candidate.default;
+  throw new Error("bondage-club-mod-sdk could not be loaded");
+}
+
+const bcModSdk = resolveSdk(bcModSdkImport);
 
 export const HookPriority = Object.freeze({
   OBSERVE: 0,
@@ -13,14 +24,15 @@ export const HookPriority = Object.freeze({
 
 let modApi: ReturnType<typeof bcModSdk.registerMod> | null = null;
 
+/** Idempotent so boot can register before login and integration can safely call again. */
 export function registerLucyMod(): void {
   if (modApi) return;
   modApi = bcModSdk.registerMod({
-    name: "LucyLock",
+    name: "Lucy Lock",
     fullName: "Lucy Lock",
     version: APP_VERSION,
     repository: "https://github.com/AliciaxxBC/lucylock"
-  }, { allowReplace: true });
+  });
 }
 
 export function hookGameFunction(name: string, priority: number, callback: Hook): () => void {

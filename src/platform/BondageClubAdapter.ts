@@ -34,7 +34,7 @@ export class BondageClubAdapter {
     return !!this.game.Player && Number.isSafeInteger(this.game.Player.MemberNumber);
   }
 
-  async waitForPlayer(timeoutMs = 60_000): Promise<void> {
+  async waitForPlayer(timeoutMs = Number.POSITIVE_INFINITY): Promise<void> {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
       if (this.isAvailable() && this.game.Player.ExtensionSettings && this.game.LZString) return;

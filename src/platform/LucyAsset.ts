@@ -8,6 +8,16 @@ export { BC_BASE_LOCK, LUCY_PADLOCK_ASSET } from "./LucyLockConstants.js";
 const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc4df"/><stop offset="1" stop-color="#c23e83"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#fff0f7"/><stop offset="1" stop-color="#e879b1"/></linearGradient></defs><path d="M37 53V37a27 27 0 0 1 54 0v16" fill="none" stroke="url(#m)" stroke-width="12" stroke-linecap="round"/><rect x="19" y="49" width="90" height="68" rx="17" fill="url(#r)" stroke="#7c2756" stroke-width="4"/><path d="M64 67c-12-17-31 2-17 16l17 17 17-17c14-14-5-33-17-16Z" fill="#672044"/><circle cx="64" cy="82" r="4" fill="#ffeaf4"/></svg>`;
 export const LUCY_PADLOCK_IMAGE = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
 
+function applyLucyPadlockDescription(): void {
+  const game = globalThis as any;
+  const asset = game.AssetGet?.("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
+  try {
+    if (asset) asset.Description = APP_NAME;
+  } catch (error) {
+    console.warn("[Lucy Lock] Could not set the custom padlock display name.", error);
+  }
+}
+
 export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void> {
   const game = globalThis as any;
   const started = Date.now();
@@ -25,7 +35,10 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
     || typeof game.AssetGet !== "function" || typeof game.InventoryAdd !== "function") {
     throw new Error("The Bondage Club ItemMisc asset system did not become ready; Lucy Lock was not registered.");
   }
-  if (!game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET)) {
+
+  let asset = game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
+  if (!asset) {
+    // R134 signature: AssetAdd(Group, AssetDef, ExtendedConfig, GroupDef).
     game.AssetAdd(group, {
       Name: LUCY_PADLOCK_ASSET,
       Effect: [],
@@ -37,9 +50,23 @@ export async function registerLucyPadlockAsset(timeoutMs = 60_000): Promise<void
       RemoveTime: 1000,
       DynamicDescription: () => APP_NAME
     }, game.AssetFemale3DCGExtended, groupDefinition);
+    // AssetAdd returning without throwing is not proof the game accepted it.
+    asset = game.AssetGet("Female3DCG", "ItemMisc", LUCY_PADLOCK_ASSET);
   }
+  if (!asset) {
+    throw new Error("Bondage Club did not register the LucyLock ItemMisc asset after AssetAdd.");
+  }
+
+  applyLucyPadlockDescription();
+  hookGameFunctionIfAvailable("AssetBuildDescription", HookPriority.OBSERVE, (args, next) => {
+    const result = next(args);
+    applyLucyPadlockDescription();
+    return result;
+  });
+
   game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
   installAssetDisplayHooks();
+  console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
 }
 
 function installAssetDisplayHooks(): void {
@@ -59,5 +86,19 @@ function installAssetDisplayHooks(): void {
     if (Array.isArray(args[0])) args[0] = args[0].map((icon: any) => typeof icon === "string" ? icon : icon?.name).filter(Boolean);
     return next(args);
   });
-}
 
+  // Divine replaces the missing asset preview icon and tooltip entry directly.
+  hookGameFunctionIfAvailable("ElementButton._ParseIcons", HookPriority.ADD_BEHAVIOR, (args, next) => {
+    const result = next(args) as { iconGrid?: HTMLElement; tooltip?: [HTMLElement, HTMLElement] } | null;
+    if (!result) return result as never;
+    for (const img of result.iconGrid?.querySelectorAll(`img[data-name="${LUCY_PADLOCK_ASSET}"]`) ?? []) {
+      if (img instanceof HTMLImageElement && img.src !== LUCY_PADLOCK_IMAGE) img.src = LUCY_PADLOCK_IMAGE;
+    }
+    const tooltipEntry = result.tooltip?.[1]?.querySelector(`[id$="-icon-li-${LUCY_PADLOCK_ASSET}"]`);
+    if (tooltipEntry instanceof HTMLElement) {
+      tooltipEntry.style.backgroundImage = `url("${LUCY_PADLOCK_IMAGE}")`;
+      tooltipEntry.textContent = APP_NAME;
+    }
+    return result as never;
+  });
+}
