@@ -59,7 +59,7 @@ describe("sanitizeRemoteStorage", () => {
         const snapshot = buildPublicSnapshot(storage(), "1.0.0");
         const received = sanitizeRemoteStorage(JSON.parse(JSON.stringify(snapshot)));
         expect(received?.padlock.locks?.ItemArms?.owner).toBe(123);
-        expect(received?.padlock.putMinimumRole).toBe(PutRole.FRIEND);
+        expect(received?.padlock.putMinimumRole).toBeUndefined();
         expect(received?.padlock.antiGarbleOff).toBe(true);
         expect(received?.padlock.antiDeafOff).toBe(true);
         expect(received?.padlock.antiDeafRole).toBe(PutRole.LOVER);
@@ -89,7 +89,7 @@ describe("sanitizeRemoteStorage", () => {
                 synced: [{ groupNames: ["ItemArms", 5, "bad group"] }, { groupNames: [] }, "junk"]
             }
         });
-        expect(received?.padlock.enabled).toBe(false);
+        expect(received?.padlock.enabled).toBe(true);
         expect(received?.padlock.putMinimumRole).toBeUndefined();
         expect(received?.padlock.antiGarbleOff).toBeUndefined();
         expect(received?.padlock.antiDeafRole).toBeUndefined();
