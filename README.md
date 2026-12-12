@@ -1,26 +1,26 @@
 # Lucy Lock
 
-**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.8**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
+**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.9**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
 
 The architecture separates policy from game integration: pure permission and registry rules live under `src/core/`, feature services under `src/features/`, Bondage Club hooks and adapters under `src/platform/`, and the Shadow DOM interface under `src/ui/`.
 
-## Included in 0.2.8
+## Included in 0.2.9
 
-- **Native padlock asset:** registers Lucy Lock as an `IsLock` asset in `ItemMisc`, adds it to the player's `ItemMisc` inventory so it appears in the native padlock picker, and applies Bondage Club's native `ExclusivePadlock` base lock. The checked-in `assets/lucy-lock.svg` is bundled as a data URL for native lock previews and the Extensions icon. Selecting Lucy Lock from your own item's lock menu opens the Lucy panel with that item preselected, so you can enter its sole keyholder before applying.
-- **Pre-login mod registration:** registers through the Bondage Club Mod SDK during userscript boot, before waiting for player data. The SDK exposes this metadata through `window.bcModSdk.getModsInfo()`; the SDK itself does not create an Installed Mods screen. A dismissible startup notice reports whether the runtime actually initialized, and a clickable status badge remains visible after login even when the full panel is closed.
+- **Native padlock asset:** registers Lucy Lock as an `IsLock` asset in `ItemMisc`, adds it to the player's `ItemMisc` inventory so it appears in the native padlock picker, and applies Bondage Club's native `ExclusivePadlock` base lock. The checked-in `assets/lucy-lock.svg` is bundled as a data URL for native lock previews and the Extensions icon. Selecting Lucy Lock from your own item's native lock menu opens the full-screen Lucy Lock workspace with that item preselected, so you can enter its sole keyholder before applying. The picker listener remains active even while the workspace is closed.
+- **Pre-login mod registration:** registers through the Bondage Club Mod SDK during userscript boot, before waiting for player data. The SDK exposes this metadata through `window.bcModSdk.getModsInfo()`; the SDK itself does not create an Installed Mods screen. Successful startup is silent: no success popup or floating badge is shown. Runtime failures remain available through the console and the `window.LucyLockStatus` diagnostic object.
 - **Verified asset startup:** creates the native padlock before checking the remaining integration APIs, verifies it can be retrieved from `AssetGet`, refreshes its display name after text rebuilds and supplies a custom preview icon/tooltip.
 - **Sole-keyholder policy:** the assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Current ownership is rechecked at sensitive actions rather than trusting only the owner recorded when the lock was created.
 - **Two application paths:** the wearer can apply Lucy Lock to their own worn item and assign a keyholder, or another room member can request that Lucy Lock be applied. Remote requests are private and do not alter another character's appearance locally.
 - **Explicit wearer approval:** accepting a request applies the lock on the wearer's own client and assigns the requester the sole key. Requests expire and can be declined; no lock is applied before approval.
 - **Applier identity:** the original applier is kept separately from the native lock keyholder and preserved through BC item-property compression/decompression.
 - **Key handoffs:** the current sole keyholder can invite another eligible member; the new holder must accept and the wearer's client commits the handoff. The current key remains active until the transfer is accepted.
-- **Native Extensions entry:** Lucy Lock registers in Bondage Club's Preferences > Extensions page through `PreferenceRegisterExtensionSetting`, using the same lifecycle callback pattern as Divine Padlock.
+- **Native Extensions workspace:** Lucy Lock opens a full-screen sidebar workspace from Preferences > Extensions. Its Back button closes the screen and returns to Bondage Club's Extensions list using `PreferenceSubscreenExtensionsClear`, following Divine Padlock's screen lifecycle.
 - **Removal/tamper guards:** hooks cover unlock UI and execution, item removal/replacement, appearance bundles, direct item/appearance packets, release helpers and lock-removal chat commands.
 - **Registry-loss recovery:** at startup Lucy checks for the BC-synchronised `LucyLock` item marker. If the registry entry is missing but the item marker and native lock remain, it rebuilds a record and item snapshot. Enforcement hooks also recognise marked Lucy items if a registry entry cannot be reconstructed.
 - **Bounded inventory reconciliation:** saved item snapshots can be restored after persistent mismatches, with a grace period, repair limit and cooldown rather than an infinite repair loop.
 - **Official safeword support:** Lucy's guards stand aside while Bondage Club runs its own safeword functions. Items actually released by the official safeword are retired from Lucy's registry and are not put back by the watchdog.
 - **Storage and audit:** Bondage Club `ExtensionSettings` plus a browser local-storage mirror/backup, versioned state, integrity monitoring and a hash-linked event log.
-- **Pink interface:** Shadow DOM panel with Home, Locks, Key, Access and Log pages.
+- **Full-screen interface:** responsive Shadow DOM sidebar workspace with Overview, Locks, Keys & handoffs, Access and Audit log pages.
 
 ## Security model and limitations
 
@@ -58,7 +58,7 @@ npm run check
 
 ## Installation
 
-Install the main-branch loader in Violentmonkey or Tampermonkey:
+Install the main-branch loader (currently 0.3.0) in Violentmonkey or Tampermonkey:
 
 `https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js`
 
