@@ -19,7 +19,7 @@ test('Extensions registration retries until BC preference bootstrap is ready wit
 test('a visible status badge remains after startup and expands from Extensions settings', async () => {
   const panel = await readFile(new URL('../src/ui/panel.ts', import.meta.url), 'utf8');
   const menu = await readFile(new URL('../src/ui/settingsMenu.ts', import.meta.url), 'utf8');
-  assert.match(source, /panel\.mount\(!extensionMenuRegistered\)/);
+  assert.match(source, /panel\.mount\(false\)/);
   assert.match(panel, /mount\(expanded = true\)/);
   assert.match(panel, /classList\.contains\("min"\)/);
   assert.match(panel, /windowElement\.classList\.remove\("min"\)/);
