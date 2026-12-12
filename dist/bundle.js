@@ -1839,7 +1839,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         }
         if (!this.canUnlockAsCurrentPlayer(target, record)) {
           const actor = this.adapter.playerMemberNumber();
-          if (target?.IsPlayer?.() && actor) void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected");
+          if (target?.IsPlayer?.() && actor && !String(record.id).startsWith("marker:")) {
+            void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected").catch(() => void 0);
+          }
           return void 0;
         }
         const result = next(args);
