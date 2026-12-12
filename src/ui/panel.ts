@@ -394,35 +394,31 @@ export class LucyLockPanel {
   private async click(event: Event): Promise<void> {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const windowElement = this.root?.querySelector("#window");
-    if (windowElement?.classList.contains("min") && target.closest("#drag") && !target.closest("button")) {
-      windowElement.classList.remove("min");
-      return;
-    }
+
     const navigation = target.closest<HTMLElement>("[data-page]");
     if (navigation?.dataset.page) {
       this.page = navigation.dataset.page as Page;
       this.render();
       return;
     }
+
     const button = target.closest<HTMLElement>("[data-action]");
     if (!button) return;
     const action = button.dataset.action;
-    if (action === "min") { this.root?.querySelector("#window")?.classList.toggle("min"); return; }
-    if (action === "hide") {
-      this.unmount();
+    if (action === "exit") {
+      this.closeScreen();
       return;
     }
 
     try {
       if (action === "select-local") {
-        this.selected = `local:${button.dataset.id ?? ""}`;
+        this.selected = "local:" + (button.dataset.id ?? "");
         this.page = "access";
       } else if (action === "accept-lock-request") {
         const record = await this.integration.acceptLockRequest(String(button.dataset.id ?? ""));
-        this.selected = `local:${record.id}`;
+        this.selected = "local:" + record.id;
         this.page = "locks";
-        this.toast(`Approved. Member #${record.soleKeyholder} is now the sole keyholder.`);
+        this.toast("Approved. Member #" + record.soleKeyholder + " is now the sole keyholder.");
       } else if (action === "reject-lock-request") {
         if (!this.integration.rejectLockRequest(String(button.dataset.id ?? ""))) {
           throw new Error("That lock request has expired or is no longer available.");
@@ -454,7 +450,7 @@ export class LucyLockPanel {
             throw new Error("Manager could not be removed. Only the keyholder or a current manager can edit this list.");
           }
         }
-        this.toast(`Manager ${member(manager)} removed.`);
+        this.toast("Manager " + member(manager) + " removed.");
       }
     } catch (error) {
       this.toast(error instanceof Error ? error.message : String(error));
@@ -471,25 +467,4 @@ export class LucyLockPanel {
     this.toastTimer = window.setTimeout(() => element.classList.add("hidden"), 5000);
   }
 
-  private drag(): void {
-    const header = this.root?.querySelector<HTMLElement>("#drag");
-    const panel = this.root?.querySelector<HTMLElement>("#window");
-    if (!header || !panel) return;
-    let start: { x: number; y: number; left: number; top: number } | null = null;
-    header.addEventListener("pointerdown", event => {
-      if ((event.target as Element).closest("button")) return;
-      const rect = panel.getBoundingClientRect();
-      start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
-      header.setPointerCapture(event.pointerId);
-    });
-    header.addEventListener("pointermove", event => {
-      if (!start) return;
-      panel.style.left = `${Math.max(0, Math.min(innerWidth - 60, start.left + event.clientX - start.x))}px`;
-      panel.style.top = `${Math.max(0, Math.min(innerHeight - 60, start.top + event.clientY - start.y))}px`;
-      panel.style.right = "auto";
-      panel.style.bottom = "auto";
-    });
-    header.addEventListener("pointerup", () => { start = null; });
-    header.addEventListener("pointercancel", () => { start = null; });
-  }
 }
