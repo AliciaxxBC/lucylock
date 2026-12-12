@@ -14,7 +14,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
 .icon{width:27px;height:27px;padding:0}
 .btn:disabled,.tab:disabled{opacity:.42;cursor:not-allowed}
 .body{display:flex;flex-direction:column;min-height:0}
-.status{padding:8px 13px;background:#1a111b;color:#ffb6d6;font-size:10px;font-weight:800;letter-spacing:.7px;border-bottom:1px solid #392033}
+.status{padding:8px 13px;background:#1a111b;color:#ffb6d6;font-size:10px;font-weight:800;letter-spacing:.7px;border-bottom:1px solid #392033;overflow-wrap:anywhere}
 .status.ready{color:#ffc7e0;background:#241421}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:#1c121d;border-bottom:1px solid #392033}
 .tab{border:1px solid transparent;border-radius:8px;padding:7px 3px;background:transparent;color:#bda4b4;font-size:10px;cursor:pointer}
