@@ -143,6 +143,8 @@ export class LockIntegration {
       this.setStatus("Bondage Club integration is active. Inventory lock checks and room messaging are running.");
       return () => this.stop();
     } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.setStatus(`Startup failed: ${detail}`);
       // A failed integration must not erase the Installed Mods entry. Clean up
       // partial hooks first, then restore the metadata-only SDK registration.
       this.stop();
