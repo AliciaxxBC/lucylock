@@ -195,7 +195,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/config.ts
   var APP_NAME = "Lucy Lock";
-  var APP_VERSION = "0.2.6";
+  var APP_VERSION = "0.2.7";
   var STORAGE_KEY = "lucy-lock.state.v1";
   var STORAGE_BACKUP_KEY = "lucy-lock.state.backup.v1";
   var WATCHDOG_INTERVAL_MS = 2e3;
@@ -688,7 +688,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     async waitForPlayer(timeoutMs = Number.POSITIVE_INFINITY) {
       const started = Date.now();
       while (Date.now() - started < timeoutMs) {
-        if (this.isAvailable() && this.game.Player.ExtensionSettings && this.game.LZString) return;
+        if (this.isAvailable() && this.game.Player.ExtensionSettings) return;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
       throw new Error("Bondage Club player data did not become ready in time.");
@@ -1300,6 +1300,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       version: APP_VERSION,
       repository: "https://github.com/AliciaxxBC/lucylock"
     });
+    if (!bcModSdk.getModsInfo().some((mod) => mod.name === "Lucy Lock" && mod.version === APP_VERSION)) {
+      modApi.unload();
+      modApi = null;
+      throw new Error("Bondage Club Mod SDK did not retain Lucy Lock in getModsInfo().");
+    }
   }
   function hookGameFunction(name, priority, callback) {
     if (!modApi) throw new Error("Lucy Lock must register with the Bondage Club Mod SDK before installing hooks.");
@@ -1376,7 +1381,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
       return result;
     });
     installAssetDisplayHooks();
-    console.info("[Lucy Lock] LucyLock padlock asset is present in the ItemMisc registry.");
+    if (!game.Player || typeof game.InventoryAdd !== "function") {
+      throw new Error("Bondage Club's ItemMisc inventory API is unavailable; Lucy Lock cannot appear in the padlock picker.");
+    }
+    game.InventoryAdd(game.Player, LUCY_PADLOCK_ASSET, "ItemMisc");
+    console.info("[Lucy Lock] LucyLock registered and added to the ItemMisc padlock inventory.");
   }
   function installAssetDisplayHooks() {
     hookGameFunctionIfAvailable("ElementButton.CreateForAsset", HookPriority.OBSERVE, (args, next) => {
@@ -1449,6 +1458,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     repairWindows = /* @__PURE__ */ new Map();
     lastTamperNotice = /* @__PURE__ */ new Map();
     statusListeners = /* @__PURE__ */ new Set();
+    localLockSelectionListeners = /* @__PURE__ */ new Set();
     packetUnsubscribers = [];
     lastStatus = "";
     started = false;
@@ -1461,6 +1471,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     getLastStatus() {
       return this.lastStatus;
+    }
+    /** Open the wearer-side keyholder form when Lucy is chosen in BC's item lock menu. */
+    subscribeLocalLockSelection(listener) {
+      this.localLockSelectionListeners.add(listener);
+      return () => this.localLockSelectionListeners.delete(listener);
     }
     async start() {
       if (this.started) return () => this.stop();
@@ -1798,6 +1813,15 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (!roomTarget || this.isOwnerOfTarget(me, roomTarget)) return false;
       return true;
     }
+    canSelectLocalLock(target) {
+      if (!target?.IsPlayer?.() || !this.adapter.playerCanInteract()) return false;
+      const group = target.FocusGroup?.Name;
+      if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) return false;
+      if (this.pendingApply?.group === group) return false;
+      const item = this.adapter.getSlot(group);
+      if (!item?.Asset?.Name || item.Asset.Group?.Name !== group || item.Property?.LockedBy || item.Property?.Effect?.includes?.("Lock")) return false;
+      return !this.feature.listLocks().some((record) => record.itemGroup === group && record.status !== "released");
+    }
     sendRemoteLockRequest(target, itemOrGroup) {
       if (!this.canRequestRemoteLock(target)) {
         this.setStatus("Lucy Lock can only be requested for another eligible member in the current room.");
@@ -1859,7 +1883,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
           this.sendRemoteLockRequest(target, itemOrGroup);
           return void 0;
         }
-        if (!this.pendingApply || this.pendingApply.group !== group) return void 0;
+        if (!this.pendingApply || this.pendingApply.group !== group) {
+          if (typeof group === "string" && this.canSelectLocalLock(target)) {
+            for (const listener of [...this.localLockSelectionListeners]) {
+              try {
+                listener(group);
+              } catch (error) {
+                console.error("[Lucy Lock] Could not open the keyholder form for the selected item.", error);
+              }
+            }
+            this.setStatus(`Selected ${group} for Lucy Lock. Enter the sole keyholder in the Lucy Lock panel to apply it.`);
+          }
+          return void 0;
+        }
         args[2] = BC_BASE_LOCK;
         args[3] = this.pendingApply.keyholder;
         const result = next(args);
@@ -1875,14 +1911,20 @@ One of mods you are using is using an old version of SDK. It will work for now b
       hookGameFunction("InventoryIsPermissionBlocked", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [target, assetName] = args;
         if (assetName === LUCY_PADLOCK_ASSET) {
-          if (target?.IsPlayer?.()) return !this.pendingApply;
+          if (target?.IsPlayer?.()) {
+            const selectedGroup = target.FocusGroup?.Name;
+            return !(this.pendingApply?.group === selectedGroup || this.canSelectLocalLock(target));
+          }
           return !this.canRequestRemoteLock(target);
         }
         return next(args);
       });
       hookGameFunctionIfAvailable("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [target, item] = args;
-        if (item?.Asset?.Name === LUCY_PADLOCK_ASSET && !this.canRequestRemoteLock(target)) return;
+        if (item?.Asset?.Name === LUCY_PADLOCK_ASSET) {
+          const allowed = target?.IsPlayer?.() ? this.canSelectLocalLock(target) : this.canRequestRemoteLock(target);
+          if (!allowed) return;
+        }
         return next(args);
       });
       hookGameFunctionIfAvailable("InventoryTogglePermission", HookPriority.ADD_BEHAVIOR, (args, next) => {
@@ -2955,6 +2997,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     root = null;
     page = "home";
     selected = "";
+    requestedGroup = "";
     toastTimer = 0;
     disconnects = [];
     mount(expanded = true) {
@@ -2998,6 +3041,13 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
         }
       });
       this.disconnects.push(this.integration.network.subscribe(() => this.render()));
+      this.disconnects.push(this.integration.subscribeLocalLockSelection((group) => {
+        this.requestedGroup = group;
+        this.page = "locks";
+        this.mount(true);
+        this.render();
+        this.toast("Lucy Lock selected from the item menu. Enter the sole keyholder member number, then apply.");
+      }));
       this.disconnects.push(this.integration.subscribeStatus((message) => {
         this.toast(message);
         this.render();
@@ -3109,10 +3159,11 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
             </div>
           </div>`).join("") || `<div class="empty">No incoming Lucy Lock requests.</div>`}
         </div>
+        ${this.requestedGroup ? `<div class="notice">Selected from the padlock menu: ${esc(this.requestedGroup)}. Choose the sole keyholder below.</div>` : ""}
         <form class="section form" data-form="create">
           <div class="field full"><label>Currently worn, unlocked item</label>
             <select name="group" required ${available.length ? "" : "disabled"}>
-              ${available.map((slot) => `<option value="${esc(slot.group)}">${esc(slot.itemName)} \xB7 ${esc(slot.group)}</option>`).join("")}
+              ${available.map((slot) => `<option value="${esc(slot.group)}" ${this.requestedGroup === slot.group ? "selected" : ""}>${esc(slot.itemName)} \xB7 ${esc(slot.group)}</option>`).join("")}
             </select>
           </div>
           <div class="field full"><label>Sole keyholder member number</label><input name="holder" type="number" min="1" step="1" placeholder="Member number" required></div>
@@ -3221,6 +3272,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
           const group = String(data.get("group") ?? "");
           const keyholder = Number(data.get("holder"));
           const record = await this.integration.createLock(group, keyholder);
+          this.requestedGroup = "";
           this.selected = `local:${record.id}`;
           this.page = "locks";
           this.toast(`Lucy Lock applied and verified on ${record.itemGroup}.`);
@@ -3366,7 +3418,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     if (registered) return true;
     const register = globalThis.PreferenceRegisterExtensionSetting;
     if (typeof register !== "function") return false;
-    register({
+    register.call(globalThis, {
       Identifier: "LUCY_LOCK",
       ButtonText: `${APP_NAME} Settings`,
       Image: LUCY_PADLOCK_IMAGE,
@@ -3385,15 +3437,11 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
   }
 
   // src/index.ts
-  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.6");
-  var PREFERENCE_API_WAIT_MS = 15e3;
-  async function waitForPreferenceRegistrationApi(timeoutMs = PREFERENCE_API_WAIT_MS) {
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-      if (typeof globalThis.PreferenceRegisterExtensionSetting === "function") return true;
+  var GUARD = /* @__PURE__ */ Symbol.for("lucy-lock.runtime.v0.2.7");
+  async function waitForPreferenceRegistrationApi() {
+    while (typeof globalThis.PreferenceRegisterExtensionSetting !== "function") {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    return typeof globalThis.PreferenceRegisterExtensionSetting === "function";
   }
   async function boot() {
     const guarded = window;
@@ -3401,7 +3449,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
     guarded[GUARD] = true;
     try {
       registerLucyMod();
-      console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.`);
+      console.info(`[${APP_NAME}] Registered in the shared Mod SDK metadata registry (window.bcModSdk.getModsInfo()).`);
     } catch (error) {
       console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
     }
@@ -3454,35 +3502,25 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
       runtime.register("storage-integrity-watchdog", () => monitor.start());
     }
     const panel = new LucyLockPanel(feature, runtime, adapter, integration);
-    let extensionMenuRegistered = false;
-    if (await waitForPreferenceRegistrationApi()) {
-      try {
-        extensionMenuRegistered = registerSettingsMenu(panel);
-        if (extensionMenuRegistered) {
-          console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
-        }
-      } catch (error) {
-        console.error(`[${APP_NAME}] Bondage Club rejected the Extensions registration.`, error);
+    panel.mount(false);
+    void waitForPreferenceRegistrationApi().then(() => {
+      if (!registerSettingsMenu(panel)) {
+        throw new Error("PreferenceRegisterExtensionSetting was present but Lucy Lock was not registered.");
       }
-    } else {
-      console.warn(`[${APP_NAME}] PreferenceRegisterExtensionSetting was not available after ${PREFERENCE_API_WAIT_MS}ms.`);
-    }
+      console.info(`[${APP_NAME}] Registered in Bondage Club Preferences > Extensions.`);
+    }).catch((error) => {
+      console.error(`[${APP_NAME}] Could not register the Preferences > Extensions entry.`, error);
+    });
+    window.addEventListener("pagehide", () => {
+      panel.unmount();
+      void runtime.stopAll();
+    }, { once: true });
     try {
       await runtime.startAll();
       console.info(`[${APP_NAME}] ${APP_VERSION} live integration is ready.`);
     } catch (error) {
       console.error(`[${APP_NAME}] Startup finished with one or more failed services.`, error);
     }
-    panel.mount(!extensionMenuRegistered);
-    if (!extensionMenuRegistered) {
-      console.warn(`[${APP_NAME}] Native Extensions registration unavailable; opening the diagnostic panel.`);
-    } else {
-      console.info(`[${APP_NAME}] Startup indicator mounted; open Preferences > Extensions > Lucy Lock Settings for the full panel.`);
-    }
-    window.addEventListener("pagehide", () => {
-      panel.unmount();
-      void runtime.stopAll();
-    }, { once: true });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (document.readyState === "loading") {
