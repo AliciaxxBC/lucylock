@@ -3,7 +3,7 @@
 // @namespace    https://github.com/AliciaxxBC/lucylock
 // @version      0.2.4
 // @description  Loads the latest CI-tested Lucy Lock build for Bondage Club.
-// @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)(\/.*)?$/
+// @include      /^https:\/\/([^/]+\.)?(bondageprojects\.elementfx\.com|bondage-(europe|asia)\.com|bondageeurope\.com|bondageprojects\.com)(\/.*)?$/
 // @exclude      *://*/changelog.html*
 // @run-at       document-end
 // @inject-into  page
