@@ -11,10 +11,11 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.match(loader, /@include\s+\/\^https:/);
   const includeLine = loader.split(/\r?\n/).find(line => line.trim().startsWith('// @include'));
   assert.ok(includeLine, 'userscript include rule must exist');
-  const includeLiteral = includeLine.match(/\\/.*\\/([a-z]*)$/);
-  assert.ok(includeLiteral, 'userscript include rule must be a regular expression');
-  const closingSlash = includeLiteral[0].lastIndexOf('/');
-  const hostPattern = new RegExp(includeLiteral[0].slice(1, closingSlash), includeLiteral[1]);
+  const includeValue = includeLine.slice(includeLine.indexOf('@include') + '@include'.length).trim();
+  const openingSlash = includeValue.indexOf('/');
+  const closingSlash = includeValue.lastIndexOf('/');
+  assert.ok(openingSlash >= 0 && closingSlash > openingSlash, 'userscript include rule must be a regular expression');
+  const hostPattern = new RegExp(includeValue.slice(openingSlash + 1, closingSlash), includeValue.slice(closingSlash + 1));
   for (const url of [
     'https://www.bondageprojects.elementfx.com/R123/',
     'https://www.bondage-europe.com/R123/',
