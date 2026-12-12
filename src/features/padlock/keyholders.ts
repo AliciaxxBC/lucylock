@@ -94,7 +94,7 @@ function alertOnce(key: string, show: () => void): void {
 
 /** Lucy Lock if accepted, else the saved base lock, else exclusive; `null` if none allowed. */
 function relockLockName(wearer: Character, padlock: LedgerPadlock): string | null {
-    if (wearer.LucyLock?.padlock.enabled && canPutPadlockOn(Player, wearer)) return PADLOCK_ASSET_NAME;
+    if (wearer.LucyLock && canPutPadlockOn(Player, wearer)) return PADLOCK_ASSET_NAME;
     const candidates: string[] = [];
     if (padlock.baseLock === BaseLock.OWNER && DialogCanUseOwnerLockOn(wearer)) candidates.push(BaseLock.OWNER);
     if (padlock.baseLock === BaseLock.LOVERS && DialogCanUseLoverLockOn(wearer)) candidates.push(BaseLock.LOVERS);
