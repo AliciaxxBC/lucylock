@@ -97,3 +97,19 @@ test('adapter records the applier independently from the sole keyholder', () => 
   const snapshot = adapter.snapshotLockedItem('ItemTorso');
   assert.equal(snapshot.property.LucyAppliedBy, undefined);
 });
+
+test('adapter preserves applier identity when rebuilding a locked item', () => {
+  const { game } = makeGame();
+  const adapter = new BondageClubAdapter(game);
+  const snapshot = adapter.snapshotItem('ItemTorso');
+  adapter.applyLucyLock('ItemTorso', 200, 250);
+  const record = {
+    itemGroup: 'ItemTorso',
+    itemName: 'Harness',
+    soleKeyholder: 200,
+    appliedBy: 250,
+    itemSnapshot: snapshot
+  };
+  assert.equal(adapter.restoreLockedItem(record), true);
+  assert.equal(adapter.getSlot('ItemTorso').Property.LucyAppliedBy, 250);
+});
