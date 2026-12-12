@@ -35,7 +35,7 @@ async function boot(): Promise<void> {
   // This is what makes Lucy visible in the pre-login Installed Mods list.
   try {
     registerLucyMod();
-    console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.);
+    console.info(`[${APP_NAME}] Registered with Bondage Club's Installed Mods registry.`);
   } catch (error) {
     console.error(`[${APP_NAME}] Could not register with the Bondage Club Mod SDK.`, error);
   }
