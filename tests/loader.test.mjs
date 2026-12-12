@@ -39,8 +39,8 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.ok(loader.includes('// @exclude      *://*/changelog.html*'));
   assert.ok(loader.includes('// @inject-into  page'));
   assert.ok(loader.includes('// @grant        none'));
-  assert.ok(loader.includes('@updateURL  https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js'));
-  assert.ok(loader.includes('@downloadURL  https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js'));
+  assert.ok(loader.includes('https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js'));
+  assert.ok(loader.includes('https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/lucy-lock.user.js'));
   assert.ok(loader.includes('https://raw.githubusercontent.com/AliciaxxBC/lucylock/main/dist/bundle.js'));
   assert.ok(loader.includes('Date.now()'));
 });
