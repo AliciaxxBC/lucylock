@@ -11,6 +11,7 @@ await build({
   platform: "browser",
   format: "iife",
   target: ["es2022"],
+  loader: { ".svg": "dataurl" },
   sourcemap: true,
   legalComments: "none",
   logLevel: "info"
