@@ -230,7 +230,7 @@ export class BondageClubAdapter {
     } catch { return false; }
   }
 
-  restoreLockedItem(record: { itemGroup: string; itemName: string; soleKeyholder: number; itemSnapshot: SavedItemSnapshot | null }): boolean {
+  restoreLockedItem(record: { itemGroup: string; itemName: string; soleKeyholder: number; appliedBy?: MemberNumber; itemSnapshot: SavedItemSnapshot | null }): boolean {
     const snapshot = record.itemSnapshot;
     if (!snapshot) return false;
     const player = this.game.Player;
@@ -249,6 +249,9 @@ export class BondageClubAdapter {
     restored.Property ??= {};
     restored.Property.LockedBy = BC_BASE_LOCK;
     restored.Property.LockMemberNumber = record.soleKeyholder;
+    if (Number.isSafeInteger(record.appliedBy) && Number(record.appliedBy) > 0) {
+      restored.Property.LucyAppliedBy = record.appliedBy;
+    }
     restored.Property.Effect = [...new Set([...(restored.Property.Effect ?? []), "Lock"])];
     markLucyItem(restored);
     this.validateLockedItem(restored, record.soleKeyholder);
