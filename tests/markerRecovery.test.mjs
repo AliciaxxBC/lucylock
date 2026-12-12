@@ -21,3 +21,12 @@ test('enforcement hooks still recognise marked locks after the registry entry is
   assert.match(source, /\.\.\.this\.markerRecordsForCharacter\(target\)/);
   assert.match(source, /const currentOwner = target\?\.IsPlayer\?\.\(\)/);
 });
+
+test('marker recovery runs again after Bondage Club room synchronisation', () => {
+  const syncStart = source.indexOf('hookGameFunction("ChatRoomSync"');
+  assert.notEqual(syncStart, -1, 'ChatRoomSync observer must be installed');
+  const syncEnd = source.indexOf('this.setStatus("Bondage Club integration is active.', syncStart);
+  const syncHook = source.slice(syncStart, syncEnd === -1 ? undefined : syncEnd);
+  assert.match(syncHook, /await this\.recoverOrphanedLucyLocks\(\)/);
+  assert.match(syncHook, /await this\.reconcileLocal\(null, true\)/);
+});
