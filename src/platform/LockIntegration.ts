@@ -460,7 +460,10 @@ export class LockIntegration {
   }
 
   private canSelectLocalLock(target: any): boolean {
-    if (!target?.IsPlayer?.() || !this.adapter.playerCanInteract()) return false;
+    // Match Divine's self-padlock eligibility: do not add an extra CanInteract()
+    // gate to the wearer's own native lock picker. Remote applications remain
+    // separately consent-gated by canRequestRemoteLock().
+    if (!target?.IsPlayer?.()) return false;
     const group = target.FocusGroup?.Name;
     if (typeof group !== "string" || !/^Item[A-Za-z0-9]{1,40}$/.test(group)) return false;
     if (this.pendingApply?.group === group) return false;
