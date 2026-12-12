@@ -169,23 +169,17 @@ export class LucyLockPanel {
     return Number.isSafeInteger(wearer) && group ? this.integration.network.getRemoteLock(wearer, group) : null;
   }
 
-  private renderHeaderStatus(): void {
-    const status = this.root?.querySelector<HTMLElement>("#integration-status");
-    if (!status) return;
-    const detail = this.integration.getLastStatus();
-    status.title = detail || "Waiting for Bondage Club integration.";
-    if (this.integration.isReady()) {
-      status.textContent = "● LIVE GAME INTEGRATION ACTIVE";
-      status.classList.add("ready");
-    } else {
-      status.textContent = detail ? `● ${detail}` : "● WAITING FOR BONDAGE CLUB INTEGRATION";
-      status.classList.remove("ready");
-    }
-  }
-
   private render(): void {
     if (!this.root) return;
-    this.renderHeaderStatus();
+    const pageNames: Record<Page, string> = {
+      home: "Overview",
+      locks: "Locks",
+      key: "Keys & handoffs",
+      access: "Access",
+      log: "Audit log"
+    };
+    const pageName = this.root.querySelector<HTMLElement>("#page-name");
+    if (pageName) pageName.textContent = pageNames[this.page];
     for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-page]")) {
       button.classList.toggle("active", button.dataset.page === this.page);
     }
@@ -203,31 +197,30 @@ export class LucyLockPanel {
       const runtime = this.runtime.status();
       const active = locks.filter(record => record.status === "active").length;
       const failedServices = runtime.filter(item => item.status === "failed");
-      const startupDetail = this.integration.getLastStatus()
-        || failedServices.map(item => `${item.name}: ${item.error ?? "unknown error"}`).join("; ");
-      content.innerHTML = `
-        <h2 class="title">Your lock framework</h2>
-        <p class="muted">A live Bondage Club lock with an explicit sole keyholder, wearer-side inventory verification, room messaging and bounded repair handling.</p>
+      const failureDetail = failedServices.map(item => item.name + ": " + (item.error ?? "unknown error")).join("; ");
+      content.innerHTML = \`
+        <section class="page-intro">
+          <div class="eyebrow">PERSONAL LOCKING</div>
+          <h1 class="title">Your lock overview</h1>
+          <p class="muted">Manage your Lucy Locks, sole keyholders, handoffs and access from one place.</p>
+        </section>
         <div class="cards">
-          <div class="metric"><b>${active}</b><small>Active locks on you</small></div>
-          <div class="metric"><b>${remote.length}</b><small>Locks in this room</small></div>
-          <div class="metric"><b>${runtime.filter(item => item.status === "running").length}/${runtime.length}</b><small>Runtime services</small></div>
-          <div class="metric"><b>${this.feature.getState().audit.length}</b><small>Audit events</small></div>
+          <div class="metric"><b>\${active}</b><small>Active locks on you</small></div>
+          <div class="metric"><b>\${remote.length}</b><small>Locks in this room</small></div>
+          <div class="metric"><b>\${this.feature.getState().audit.length}</b><small>Audit events</small></div>
         </div>
-        <div class="notice ${this.integration.isReady() ? "success" : "warn"}">
-          <b>${this.integration.isReady() ? "Game hooks are active." : failedServices.length ? "Integration startup failed." : "Integration is not ready."}</b>
-          ${this.integration.isReady()
-            ? "Inventory unlock/removal paths, appearance bundles, item persistence and hidden room packets are connected."
-            : esc(startupDetail || "Waiting for Bondage Club's player data and required APIs.")}
+        \${failedServices.length ? \`<div class="notice warn"><b>Some services could not start.</b><div>\${esc(failureDetail)}</div></div>\` : ""}
+        <div class="section">
+          <h3>Current player</h3>
+          <div class="info-card">
+            <div class="row"><span class="muted">Member number</span><span>\${member(me)}</span></div>
+            <div class="row"><span class="muted">Room</span><span>\${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
+            <div class="row"><span class="muted">ExtensionSettings</span><span>\${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
+            <div class="row"><span class="muted">Current owner</span><span>\${member(this.adapter.ownerMemberNumber())}</span></div>
+          </div>
         </div>
-        <div class="section"><h3>Current player</h3>
-          <div class="row"><span class="muted">Member number</span><span>${member(me)}</span></div>
-          <div class="row"><span class="muted">Room</span><span>${this.adapter.isInRoom() ? "Connected" : "Not in room"}</span></div>
-          <div class="row"><span class="muted">ExtensionSettings</span><span>${this.adapter.hasExtensionSettingsBridge() ? "Connected" : "Unavailable"}</span></div>
-          <div class="row"><span class="muted">Current owner</span><span>${member(this.adapter.ownerMemberNumber())}</span></div>
-        </div>
-        <div class="notice">The wearer and BC owner receive no automatic unlock key. Managers can manage access but cannot unlock or transfer the sole key.</div>
-        <p class="muted">Client-side protections can detect and repair many changes while the wearer's Lucy Lock script is running. They are not server-authoritative and cannot prevent a determined user from changing their own browser.</p>`;
+        <div class="notice"><b>Keyholder policy</b><br>The assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Managers can manage access but cannot unlock or transfer the sole key.</div>
+        <p class="muted">Lucy Lock is client-side protection. It can enforce normal game actions while the wearer's mod is running, but it is not server-authoritative.</p>\`;
     } else if (this.page === "locks") {
       const available = this.adapter.listEquippedSlots().filter(slot => !slot.locked);
       content.innerHTML = `
