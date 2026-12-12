@@ -61,4 +61,5 @@ test('login readiness follows Divine and does not expire while the player is sti
   assert.match(adapter, /waitForPlayer\(timeoutMs = Number\.POSITIVE_INFINITY\)/);
   assert.match(adapter, /this\.game\.Player\.ExtensionSettings\) return/);
   assert.doesNotMatch(adapter, /Player\.ExtensionSettings && this\.game\.LZString/);
+  assert.match(entry, /ServerIsLoggedInAsync/);
 });
