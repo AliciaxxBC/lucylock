@@ -14,14 +14,14 @@ export function registerSettingsMenu(panel: LucyLockPanel): boolean {
     Identifier: "LUCY_LOCK",
     ButtonText: `${APP_NAME} Settings`,
     Image: LUCY_PADLOCK_IMAGE,
-    load: () => panel.mount(),
+    load: () => panel.mount(true),
     // BC calls run repeatedly while this preference screen is open. The panel
     // is DOM-driven, so repainting every frame would reset focused inputs.
     run: () => undefined,
     // The panel handles its own Shadow DOM clicks.
     click: () => undefined,
     resize: () => panel.refresh(),
-    unload: () => panel.unmount(),
+    unload: () => panel.minimize(),
     exit: () => false
   });
   registered = true;
