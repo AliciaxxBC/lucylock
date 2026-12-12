@@ -54,6 +54,7 @@ test('main userscript installs on Bondage Club and loads a JavaScript-hosted run
   assert.ok(loader.includes('attempt < 4'));
   assert.ok(loader.includes('Lucy Lock could not load'));
   assert.ok(!loader.includes('raw.githubusercontent.com/AliciaxxBC/lucylock/main/dist/bundle.js'));
+  assert.ok(!loader.includes('console.info('));
 });
 
 test('CI publishes a tested bundle and ignores bundle-only follow-up pushes', () => {
