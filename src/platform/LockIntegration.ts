@@ -546,7 +546,9 @@ export class LockIntegration {
       }
       if (!this.canUnlockAsCurrentPlayer(target, record)) {
         const actor = this.adapter.playerMemberNumber();
-        if (target?.IsPlayer?.() && actor) void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected");
+        if (target?.IsPlayer?.() && actor && !String(record.id).startsWith("marker:")) {
+          void this.feature.recordDeniedUnlock(record.id, actor, "InventoryUnlock rejected").catch(() => undefined);
+        }
         return undefined;
       }
       const result = next(args);
