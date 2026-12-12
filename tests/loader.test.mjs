@@ -10,7 +10,7 @@ test('main userscript installs on Bondage Club and updates from the main branch'
   assert.match(loader, /@version\s+0\.2\.4/);
   assert.match(loader, /@include\s+\/\^https:/);
   assert.ok(loader.includes('bondageprojects\\.com'));
-  assert.ok(loader.includes('bondage-asia\\.com'));
+  assert.ok(loader.includes('bondage-(europe|asia)\\.com'));
   assert.ok(loader.includes('bondage-europe\\.com'));
   assert.ok(loader.split(/\r?\n/).some(line =>
     line.trim().startsWith("// @exclude") && line.includes("*://*/changelog.html*")
