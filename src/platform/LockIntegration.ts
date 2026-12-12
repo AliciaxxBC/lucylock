@@ -42,7 +42,7 @@ export class LockIntegration {
   private readonly messaging: HiddenMessaging;
   private pendingApply: PendingApply | null = null;
   private readonly pendingLockRequests = new Map<string, PendingLockRequest>();
-  private readonly outgoingLockRequests = new Map<string, number>();
+  private readonly outgoingLockRequests = new Map<string, { wearerMemberNumber: number; expiresAt: number }>();
   private internalDepth = 0;
   private serverSyncDepth = 0;
   private safewordDepth = 0;
@@ -462,7 +462,18 @@ export class LockIntegration {
       this.setStatus("A secure request ID or player identity was unavailable; no lock request was sent.");
       return;
     }
-    this.outgoingLockRequests.set(requestId, wearer);
+    const now = Date.now();
+    for (const [id, pending] of this.outgoingLockRequests) {
+      if (pending.expiresAt <= now) this.outgoingLockRequests.delete(id);
+    }
+    if (this.outgoingLockRequests.size >= LOCK_REQUEST_LIMIT) {
+      this.setStatus("Too many Lucy Lock requests are pending. Wait for an existing request to finish or expire.");
+      return;
+    }
+    this.outgoingLockRequests.set(requestId, {
+      wearerMemberNumber: wearer,
+      expiresAt: now + LOCK_REQUEST_TTL_MS
+    });
     const sent = this.messaging.send("lock:request", {
       requestId,
       wearerMemberNumber: wearer,
@@ -873,7 +884,8 @@ export class LockIntegration {
       const me = this.adapter.playerMemberNumber();
       const senderMember = sender?.MemberNumber;
       if (typeof requestId !== "string" || !validMember(senderMember) || !me
-        || data.forMember !== me || this.outgoingLockRequests.get(requestId) !== senderMember
+        || data.forMember !== me || this.outgoingLockRequests.get(requestId)?.wearerMemberNumber !== senderMember
+        || (this.outgoingLockRequests.get(requestId)?.expiresAt ?? 0) <= Date.now()
         || typeof data.ok !== "boolean" || typeof data.message !== "string") return;
       this.outgoingLockRequests.delete(requestId);
       this.setStatus(data.message.slice(0, 240));
