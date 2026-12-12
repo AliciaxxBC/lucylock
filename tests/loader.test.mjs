@@ -7,8 +7,22 @@ const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.me
 
 test('main userscript installs on Bondage Club and updates from the main branch', () => {
   assert.match(loader, /@name\s+Lucy Lock\b/);
-  assert.match(loader, /@version\s+0\.2\.3/);
+  assert.match(loader, /@version\s+0\.2\.4/);
   assert.match(loader, /@include\s+\/\^https:/);
+  const includeLine = loader.split(/\r?\n/).find(line => line.trim().startsWith('// @include'));
+  assert.ok(includeLine, 'userscript include rule must exist');
+  const includeValue = includeLine.slice(includeLine.indexOf('@include') + '@include'.length).trim();
+  const openingSlash = includeValue.indexOf('/');
+  const closingSlash = includeValue.lastIndexOf('/');
+  assert.ok(openingSlash >= 0 && closingSlash > openingSlash, 'userscript include rule must be a regular expression');
+  const hostPattern = new RegExp(includeValue.slice(openingSlash + 1, closingSlash), includeValue.slice(closingSlash + 1));
+  for (const url of [
+    'https://www.bondageprojects.elementfx.com/R123/',
+    'https://www.bondage-europe.com/R123/',
+    'https://www.bondageeurope.com/R123/',
+    'https://www.bondageprojects.com/R123/',
+    'https://www.bondage-asia.com/club/R123/'
+  ]) assert.ok(hostPattern.test(url), `Lucy loader should match ${url}`);
   assert.ok(loader.split(/\r?\n/).some(line =>
     line.trim().startsWith("// @exclude") && line.includes("*://*/changelog.html*")
   ));

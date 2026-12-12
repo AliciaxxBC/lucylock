@@ -1,7 +1,7 @@
 # Lucy Lock — Project Status and Development Plan
 
 **Reviewed:** 12 December 2026  
-**Development version:** 0.2.3  
+**Development version:** 0.2.4  
 **Repository:** [AliciaxxBC/lucylock](https://github.com/AliciaxxBC/lucylock)  
 **Reference implementation:** [Stro0dle/divine-padlock](https://github.com/Stro0dle/divine-padlock)
 
@@ -92,7 +92,7 @@ The core permission model already rejects the wearer and BC owner as ordinary so
 
 ### 6. CI baseline failure — addressed in code, pipeline pending
 
-The latest main-branch CI run at audit time failed one of 38 tests: a regular expression in `tests/loader.test.mjs` did not match the literal `*://*/changelog.html*` userscript exclusion, although the metadata line was present. The other 37 tests passed. The assertion has been changed to inspect the actual metadata line, and the loader version assertion has been moved to 0.2.3.
+The latest main-branch CI run at audit time failed one of 38 tests: a regular expression in `tests/loader.test.mjs` did not match the literal `*://*/changelog.html*` userscript exclusion, although the metadata line was present. The other 37 tests passed. The assertion has been changed to inspect the actual metadata line, and the loader version assertion has been moved to 0.2.4.
 
 New mocked/static checks were added for the native Extensions registration, remote request/approval wiring, applier marker preservation and registry-loss recovery.
 

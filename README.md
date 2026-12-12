@@ -1,10 +1,10 @@
 # Lucy Lock
 
-**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.3**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
+**Lucy Lock** is a modular, client-side locking mod for Bondage Club. The current development version is **0.2.4**. It integrates with Bondage Club's R134-style inventory, lock, appearance, command, preference-extension and hidden room-message APIs.
 
 The architecture separates policy from game integration: pure permission and registry rules live under `src/core/`, feature services under `src/features/`, Bondage Club hooks and adapters under `src/platform/`, and the Shadow DOM interface under `src/ui/`.
 
-## Included in 0.2.3
+## Included in 0.2.4
 
 - **Native padlock asset:** registers a custom Lucy Lock item in `ItemMisc` and applies Bondage Club's native `ExclusivePadlock` base lock.
 - **Sole-keyholder policy:** the assigned keyholder is the only ordinary unlocker. The wearer and current Bondage Club owner do not receive an unlock exception. Current ownership is rechecked at sensitive actions rather than trusting only the owner recorded when the lock was created.
