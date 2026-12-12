@@ -147,7 +147,6 @@ export class LockIntegration {
           return value;
         });
       });
-      this.setStatus("Bondage Club integration is active. Inventory lock checks and room messaging are running.");
       return () => this.stop();
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
