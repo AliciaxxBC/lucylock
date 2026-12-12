@@ -1,4 +1,4 @@
-export type StartupNoticeState = "loading" | "working" | "warning" | "error";
+export type StartupNoticeState = "loading" | "starting" | "working" | "warning" | "error";
 
 let noticeHost: HTMLDivElement | null = null;
 let dismissedState: StartupNoticeState | null = null;
@@ -55,7 +55,7 @@ export function showStartupNotice(
   title.textContent = state === "working" ? "Lucy Lock is working"
     : state === "error" ? "Lucy Lock could not start"
       : state === "warning" ? "Lucy Lock needs attention"
-        : "Lucy Lock is loading";
+        : state === "starting" ? "Lucy Lock is starting" : "Lucy Lock is loading";
   content.textContent = message;
   open.hidden = typeof openPanel !== "function";
 
