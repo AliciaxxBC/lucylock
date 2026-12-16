@@ -50,11 +50,11 @@ export class SyncSelection<G> {
 }
 
 export function zoneClassNames(status: ZoneStatus, selected: boolean, current: boolean): string[] {
-    const names = ["up-zone"];
-    if (status === "limited") names.push("up-zone--limited");
-    else if (status === "synced") names.push("up-zone--synced");
+    const names = ["ll-zone"];
+    if (status === "limited") names.push("ll-zone--limited");
+    else if (status === "synced") names.push("ll-zone--synced");
     // Last, so no other state hides it.
-    if (selected) names.push("up-zone--selected");
-    if (current) names.push("up-zone--current");
+    if (selected) names.push("ll-zone--selected");
+    if (current) names.push("ll-zone--current");
     return names;
 }

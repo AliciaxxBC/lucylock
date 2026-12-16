@@ -44,8 +44,8 @@ describe("SyncSelection", () => {
 
 describe("zoneClassNames", () => {
     it("keeps the selection visible on top of the zone's status", () => {
-        expect(zoneClassNames("synced", true, false)).toEqual(["up-zone", "up-zone--synced", "up-zone--selected"]);
-        expect(zoneClassNames("available", false, true)).toEqual(["up-zone", "up-zone--current"]);
-        expect(zoneClassNames("limited", false, false)).toEqual(["up-zone", "up-zone--limited"]);
+        expect(zoneClassNames("synced", true, false)).toEqual(["ll-zone", "ll-zone--synced", "ll-zone--selected"]);
+        expect(zoneClassNames("available", false, true)).toEqual(["ll-zone", "ll-zone--current"]);
+        expect(zoneClassNames("limited", false, false)).toEqual(["ll-zone", "ll-zone--limited"]);
     });
 });

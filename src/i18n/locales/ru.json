@@ -6,7 +6,8 @@
         "profile_saved": "Сохранено в профили",
         "combination_reset": "Комбинация удалена",
         "timer_reset": "Таймер сброшен",
-        "profile_applied": "Профиль применён"
+        "profile_applied": "Профиль применён",
+        "profiles_full": "У тебя уже $max профилей"
     },
     "dialogs": {
         "confirm_config_deleting": "Точно удалить этот профиль? Отменить это будет нельзя.",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "Сделать постоянным",
             "strict_allow_lock": "Держатели ключа могут попросить включить или заблокировать его",
             "strict_allow_lock_description": "Ты принимаешь каждую просьбу. После блокировки разблокировать может только этот держатель ключа или твой владелец.",
-            "strict_remote_undo": "Отмена изменений /rdress",
+            "strict_remote_undo": "Отмена изменений /lucyrdress",
             "block_anti_garble": "Блокировать анти-гарбл",
             "locked_strict": "Строгий режим включён. Удачи."
         },
@@ -73,21 +74,24 @@
             "description": "Сохранённые настройки замков. Применяй их на странице «Синхронизация» замка.",
             "edit": "Изменить",
             "member_count_one": "1 номер участника",
-            "member_count": "Номеров участников: $count"
+            "member_count": "Номеров участников: $count",
+            "new_profile": "Новый профиль",
+            "rename": "Переименовать",
+            "duplicate": "Дублировать"
         },
         "remote_control": {
             "name": "Удалённый гардероб",
             "notify_others": "Сообщать в комнате",
             "minimum_role_to_connect_remotely": "Кто может подключаться",
-            "description": "Разрешённые игроки могут менять твой облик из другой комнаты. Подключение: /rdress [номер участника].",
+            "description": "Разрешённые игроки могут менять твой облик из другой комнаты. Подключение: /lucyrdress [номер участника].",
             "access_title": "Доступ",
             "enabled_description": "Разрешить удалённые изменения.",
             "notify_others_description": "Сообщать в комнате, когда меняют твой образ.",
             "member_numbers": "Всегда разрешено",
             "member_numbers_description": "Эти номера участников всегда могут подключаться и имеют доступ к твоему замку.",
-            "owner_turn_on": "Включить /rdress",
-            "owner_lock": "Заблокировать /rdress",
-            "owner_unlock": "Разблокировать /rdress",
+            "owner_turn_on": "Включить /lucyrdress",
+            "owner_lock": "Заблокировать /lucyrdress",
+            "owner_unlock": "Разблокировать /lucyrdress",
             "owner_description": "Только владелец может включить, выбрать, кто может подключаться, или заблокировать."
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "Страница $current из $total",
             "online_timer_label": "Только в сети",
             "online_timer_description": "Время вне сети не считается. Только пока ты в сети.",
-            "remove_on_timer_label": "Снять предмет, когда таймер закончится"
+            "remove_on_timer_label": "Снять предмет, когда таймер закончится",
+            "sync_no_profiles": "Нет сохранённых профилей"
         },
         "main": {
             "show_room_indicator": "Показывать значок Lucy Lock над игроками",
@@ -293,7 +298,10 @@
         "relock_all": "Запереть всё снова ($count)",
         "relock_items": "Предметы",
         "relock_all_sent": "Отправлено запросов на замок: $count. Подожди пару секунд.",
-        "relock_nothing": "Нечего запирать."
+        "relock_nothing": "Нечего запирать.",
+        "strict_removed": "Строгий режим $name сняли без тебя.",
+        "strict_mod_off": "$name в строгом режиме, но аддон выключен.",
+        "auto_relocked": "$name: снова заперто предметов: $count."
     },
     "bc_status": {
         "locked_self": "Заперто на Lucy Lock, и ты ничего не можешь с этим поделать :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(номер или имя): Lucy Lock на каждый предмет, который можно запереть",
-        "usage": "/dlock (номер или имя)",
+        "usage": "/lucydlock (номер или имя)",
         "not_found": "Игрока нет в комнате или он не в сети.",
         "not_allowed": "У тебя нет прав на эту команду.",
-        "nothing": "Запирать нечего. Может, сначала связать?"
+        "nothing": "Запирать нечего. Может, сначала связать?",
+        "swap": "Заменить твои замки на Divine Padlock ($count)",
+        "swap_description": "Замки владельца, возлюбленных и Госпожи, повешенные тобой. Те же хранители ключа."
     },
     "strict_control": {
-        "usage": "/strict (номер) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (номер) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(номер) on | off | lock | unlock | permanent | unpermanent: строгий режим",
         "no_answer": "Игрок не отвечает.",
         "refused": "С этим игроком тебе так нельзя.",
@@ -401,7 +411,7 @@
         "restraints_undone": "Изменение пут отменено.",
         "undo_expired": "Время вышло. Отменить изменения уже нельзя.",
         "inspect_after_send": "Сначала отправь изменения, чтобы увидеть настройки этого замка.",
-        "usage": "Использование: /rdress [номер участника]",
+        "usage": "Использование: /lucyrdress [номер участника]",
         "command_description": "[номер участника]: переодеть кого-то из другой комнаты ($name)",
         "reject": {
             "role": "Тебе нельзя менять облик этого игрока.",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name снимает постоянный строгий режим с $wearer.",
         "collar_lock_on": "$wearer и $owner договорились: $wearer больше не может сменить владельца.",
         "collar_lock_off": "$wearer и $owner договорились снять это: $wearer снова может сменить владельца.",
-        "rdress_on": "$name включает /rdress для $wearer, время переодеваться :3",
-        "rdress_lock": "$name блокирует /rdress для $wearer, теперь пути назад нет",
-        "rdress_unlock": "$name разблокирует /rdress для $wearer",
-        "rdress_role": "$name выбирает, кто может использовать /rdress на $wearer: $role",
+        "rdress_on": "$name включает /lucyrdress для $wearer, время переодеваться :3",
+        "rdress_lock": "$name блокирует /lucyrdress для $wearer, теперь пути назад нет",
+        "rdress_unlock": "$name разблокирует /lucyrdress для $wearer",
+        "rdress_role": "$name выбирает, кто может использовать /lucyrdress на $wearer: $role",
         "sole_key_given": "$name отдаёт $holder единственный ключ, теперь $name полностью во власти $holder :3",
         "wrong_combination": "Растяпа $name вводит неверную комбинацию: +$minutes мин сверху",
         "escape": "Глупышка $name думает, что сможет сбежать: +$minutes мин сверху",
-        "combination_unlock": "$name разблокирует $items ($wearer), ну как свобода на вкус?"
+        "combination_unlock": "$name разблокирует $items ($wearer), ну как свобода на вкус?",
+        "dlock_swap": "$name заменяет замки на $target на Divine Padlock ($count)"
     },
     "anti_deaf": {
         "title": "Анти-глухота",
@@ -455,5 +466,21 @@
         "changed_on": "$name разрешил(а) твою анти-глухоту.",
         "done": "Готово.",
         "description": "Пока наушники с d-lock оглушают, кроме правила BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Анти-гарбл",
+        "block": "Блокировать анти-гарбл",
+        "request_off": "$name хочет заблокировать твой анти-гарбл.",
+        "changed_off": "$name заблокировал(а) твой анти-гарбл.",
+        "changed_on": "$name разрешил(а) твой анти-гарбл.",
+        "description": "Пока кляп под d-lock искажает речь, другие видят только искажённые слова."
+    },
+    "block_bcx": {
+        "title": "Блокировать BCX",
+        "block": "Блокировать BCX",
+        "request_off": "$name хочет заблокировать твои настройки BCX.",
+        "changed_off": "$name заблокировал(а) твои настройки BCX.",
+        "changed_on": "$name разрешил(а) твои настройки BCX.",
+        "description": "Глобальные настройки, модули и сброс данных BCX недоступны."
     }
 }

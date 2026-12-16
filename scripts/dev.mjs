@@ -17,10 +17,10 @@ const CORS_HEADERS = {
 
 const USERSCRIPT = `
 // ==UserScript==
-// @name Divine Padlock dev loader
-// @namespace divine-padlock-dev
+// @name Lucy Lock dev loader
+// @namespace lucy-lock-dev
 // @version 1.0.0
-// @description Loads the local development build of Divine Padlock
+// @description Loads the local development build of Lucy Lock
 // @match https://*.bondageprojects.elementfx.com/*
 // @match https://*.bondage-europe.com/*
 // @match https://*.bondageeurope.com/*

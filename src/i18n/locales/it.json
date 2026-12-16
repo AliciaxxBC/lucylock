@@ -6,7 +6,8 @@
         "profile_saved": "Salvato nei tuoi profili",
         "combination_reset": "Combinazione rimossa",
         "timer_reset": "Timer azzerato",
-        "profile_applied": "Profilo applicato"
+        "profile_applied": "Profilo applicato",
+        "profiles_full": "Hai già $max profili"
     },
     "dialogs": {
         "confirm_config_deleting": "Vuoi davvero eliminare questo profilo? Non potrai annullarlo",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "Rendi permanente",
             "strict_allow_lock": "I keyholder possono chiedere di attivarla o bloccarla",
             "strict_allow_lock_description": "Accetti ogni richiesta. Una volta bloccata, solo quel keyholder o il tuo proprietario possono sbloccarla.",
-            "strict_remote_undo": "Annulla modifiche /rdress",
+            "strict_remote_undo": "Annulla modifiche /lucyrdress",
             "block_anti_garble": "Blocca anti garble",
             "locked_strict": "La modalità rigida è attiva. Buona fortuna."
         },
@@ -73,21 +74,24 @@
             "description": "Impostazioni dei lucchetti salvate. Applicale dalla pagina Sync di un lucchetto.",
             "edit": "Modifica",
             "member_count_one": "1 numero membro",
-            "member_count": "$count numeri membro"
+            "member_count": "$count numeri membro",
+            "new_profile": "Nuovo profilo",
+            "rename": "Rinomina",
+            "duplicate": "Duplica"
         },
         "remote_control": {
             "name": "Guardaroba remoto",
             "notify_others": "Annuncialo nella chatroom",
             "minimum_role_to_connect_remotely": "Chi può connettersi",
-            "description": "I giocatori autorizzati possono cambiare il tuo aspetto da un'altra stanza. Per connettersi: /rdress [numero membro].",
+            "description": "I giocatori autorizzati possono cambiare il tuo aspetto da un'altra stanza. Per connettersi: /lucyrdress [numero membro].",
             "access_title": "Accesso",
             "enabled_description": "Consenti modifiche da remoto.",
             "notify_others_description": "Annuncia nella chatroom quando qualcuno cambia il tuo aspetto.",
             "member_numbers": "Sempre consentiti",
             "member_numbers_description": "Questi numeri membro possono sempre connettersi e hanno accesso al tuo lucchetto.",
-            "owner_turn_on": "Attiva /rdress",
-            "owner_lock": "Blocca /rdress",
-            "owner_unlock": "Sblocca /rdress",
+            "owner_turn_on": "Attiva /lucyrdress",
+            "owner_lock": "Blocca /lucyrdress",
+            "owner_unlock": "Sblocca /lucyrdress",
             "owner_description": "Solo il proprietario può attivarlo, scegliere chi può connettersi o bloccarlo."
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "Pagina $current di $total",
             "online_timer_label": "Solo mentre sei online",
             "online_timer_description": "Il tempo offline non conta. Solo quando sei online.",
-            "remove_on_timer_label": "Togli l'oggetto quando il timer finisce"
+            "remove_on_timer_label": "Togli l'oggetto quando il timer finisce",
+            "sync_no_profiles": "Nessun profilo salvato"
         },
         "main": {
             "show_room_indicator": "Mostra l'icona del Lucy Lock sopra i giocatori",
@@ -293,7 +298,10 @@
         "relock_all": "Riblocca tutto ($count)",
         "relock_items": "Oggetti",
         "relock_all_sent": "$count richieste di blocco inviate. Aspetta qualche secondo.",
-        "relock_nothing": "Niente da ribloccare."
+        "relock_nothing": "Niente da ribloccare.",
+        "strict_removed": "La modalità rigida di $name è stata tolta senza di te.",
+        "strict_mod_off": "$name è in modalità rigida, ma il suo addon è spento.",
+        "auto_relocked": "$name: $count oggetti ribloccati."
     },
     "bc_status": {
         "locked_self": "Chiuso da un Lucy Lock, guarda quanto sei inerme ora :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(numero o nome): metti un Lucy Lock su ogni oggetto bloccabile",
-        "usage": "/dlock (numero o nome)",
+        "usage": "/lucydlock (numero o nome)",
         "not_found": "Il bersaglio non è nella stanza o è offline.",
         "not_allowed": "Non hai il permesso di usare questo comando.",
-        "nothing": "Non c'è nessun oggetto da chiudere. Magari prima un po' di corde?"
+        "nothing": "Non c'è nessun oggetto da chiudere. Magari prima un po' di corde?",
+        "swap": "Trasforma i tuoi lucchetti in Divine Padlock ($count)",
+        "swap_description": "Lucchetti del proprietario, degli amanti e della Padrona messi da te. Stessi portatori di chiave."
     },
     "strict_control": {
-        "usage": "/strict (numero) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (numero) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(numero) on | off | lock | unlock | permanent | unpermanent: modalità rigida",
         "no_answer": "Nessuna risposta dal bersaglio.",
         "refused": "Non puoi farlo a questa persona.",
@@ -401,7 +411,7 @@
         "restraints_undone": "Modifica delle costrizioni annullata.",
         "undo_expired": "Il tempo di attesa è scaduto. Non puoi più annullare le modifiche.",
         "inspect_after_send": "Invia prima le tue modifiche per vedere le impostazioni di questo lucchetto.",
-        "usage": "Uso: /rdress [numero membro]",
+        "usage": "Uso: /lucyrdress [numero membro]",
         "command_description": "[numero membro]: cambia i vestiti a qualcuno da un'altra stanza ($name)",
         "reject": {
             "role": "Non sei autorizzato a cambiare il suo aspetto.",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name toglie la modalità rigida permanente a $wearer.",
         "collar_lock_on": "$wearer e $owner sono d'accordo: $wearer non può più cambiare proprietario.",
         "collar_lock_off": "$wearer e $owner sono d'accordo a toglierlo: $wearer può di nuovo cambiare proprietario.",
-        "rdress_on": "$name attiva /rdress per $wearer, è ora di cambiarsi :3",
-        "rdress_lock": "$name blocca /rdress per $wearer, ormai non c'è via di scampo",
-        "rdress_unlock": "$name sblocca /rdress per $wearer",
-        "rdress_role": "$name sceglie chi può usare /rdress su $wearer: $role",
+        "rdress_on": "$name attiva /lucyrdress per $wearer, è ora di cambiarsi :3",
+        "rdress_lock": "$name blocca /lucyrdress per $wearer, ormai non c'è via di scampo",
+        "rdress_unlock": "$name sblocca /lucyrdress per $wearer",
+        "rdress_role": "$name sceglie chi può usare /lucyrdress su $wearer: $role",
         "sole_key_given": "$name dà a $holder l'unica chiave, ora $name è completamente alla mercé di $holder :3",
         "wrong_combination": "Che sbadataggine: $name inserisce una combinazione sbagliata, +$minutes min in regalo",
         "escape": "Che ingenuità: $name pensa di poter sfuggire al lucchetto, +$minutes min in regalo",
-        "combination_unlock": "$name sblocca $items di $wearer, che effetto fa la libertà?"
+        "combination_unlock": "$name sblocca $items di $wearer, che effetto fa la libertà?",
+        "dlock_swap": "$name trasforma $count lucchetti di $target in Divine Padlock"
     },
     "anti_deaf": {
         "title": "Anti sordità",
@@ -455,5 +466,21 @@
         "changed_on": "$name ha consentito la tua anti sordità.",
         "done": "Fatto.",
         "description": "Mentre cuffie con d-lock assordano, tranne la regola BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Blocca anti garble",
+        "request_off": "$name vuole bloccare il tuo anti garble.",
+        "changed_off": "$name ha bloccato il tuo anti garble.",
+        "changed_on": "$name ha consentito il tuo anti garble.",
+        "description": "Finché un bavaglio con d-lock ti distorce, gli altri leggono solo le parole distorte."
+    },
+    "block_bcx": {
+        "title": "Blocca BCX",
+        "block": "Blocca BCX",
+        "request_off": "$name vuole bloccare le tue impostazioni BCX.",
+        "changed_off": "$name ha bloccato le tue impostazioni BCX.",
+        "changed_on": "$name ha consentito le tue impostazioni BCX.",
+        "description": "Impostazioni globali, moduli e cancellazione dati di BCX sono disattivati."
     }
 }

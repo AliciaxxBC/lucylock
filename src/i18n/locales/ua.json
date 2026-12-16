@@ -6,7 +6,8 @@
         "profile_saved": "Збережено в профілі",
         "combination_reset": "Комбінацію видалено",
         "timer_reset": "Таймер скинуто",
-        "profile_applied": "Профіль застосовано"
+        "profile_applied": "Профіль застосовано",
+        "profiles_full": "У тебе вже $max профілів"
     },
     "dialogs": {
         "confirm_config_deleting": "Точно видалити цей профіль? Скасувати це вже не вийде.",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "Зробити постійним",
             "strict_allow_lock": "Тримачі ключа можуть попросити ввімкнути або заблокувати його",
             "strict_allow_lock_description": "Ти приймаєш кожне прохання. Після блокування розблокувати може лише цей тримач ключа або твій власник.",
-            "strict_remote_undo": "Скасування змін /rdress",
+            "strict_remote_undo": "Скасування змін /lucyrdress",
             "block_anti_garble": "Блокувати анти-гарбл",
             "locked_strict": "Суворий режим увімкнено. Щасти."
         },
@@ -73,21 +74,24 @@
             "description": "Збережені налаштування замків. Застосовуй їх на сторінці «Синхронізація» замка.",
             "edit": "Змінити",
             "member_count_one": "1 номер учасника",
-            "member_count": "Номерів учасників: $count"
+            "member_count": "Номерів учасників: $count",
+            "new_profile": "Новий профіль",
+            "rename": "Перейменувати",
+            "duplicate": "Дублювати"
         },
         "remote_control": {
             "name": "Віддалений гардероб",
             "notify_others": "Повідомляти в кімнаті",
             "minimum_role_to_connect_remotely": "Хто може підключатися",
-            "description": "Дозволені гравці можуть змінювати твій вигляд з іншої кімнати. Підключення: /rdress [номер учасника].",
+            "description": "Дозволені гравці можуть змінювати твій вигляд з іншої кімнати. Підключення: /lucyrdress [номер учасника].",
             "access_title": "Доступ",
             "enabled_description": "Дозволити віддалені зміни.",
             "notify_others_description": "Повідомляти в кімнаті, коли змінюють твій образ.",
             "member_numbers": "Завжди дозволено",
             "member_numbers_description": "Ці номери учасників завжди можуть підключатися й мають доступ до твого замка.",
-            "owner_turn_on": "Увімкнути /rdress",
-            "owner_lock": "Заблокувати /rdress",
-            "owner_unlock": "Розблокувати /rdress",
+            "owner_turn_on": "Увімкнути /lucyrdress",
+            "owner_lock": "Заблокувати /lucyrdress",
+            "owner_unlock": "Розблокувати /lucyrdress",
             "owner_description": "Лише власник може ввімкнути, обрати, хто може підключатися, або заблокувати."
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "Сторінка $current з $total",
             "online_timer_label": "Лише в мережі",
             "online_timer_description": "Час поза мережею не рахується. Лише коли ти в мережі.",
-            "remove_on_timer_label": "Зняти предмет, коли таймер закінчиться"
+            "remove_on_timer_label": "Зняти предмет, коли таймер закінчиться",
+            "sync_no_profiles": "Немає збережених профілів"
         },
         "main": {
             "show_room_indicator": "Показувати значок Lucy Lock над гравцями",
@@ -293,7 +298,10 @@
         "relock_all": "Замкнути все знову ($count)",
         "relock_items": "Предмети",
         "relock_all_sent": "Надіслано запитів на замок: $count. Зачекай кілька секунд.",
-        "relock_nothing": "Нічого замикати."
+        "relock_nothing": "Нічого замикати.",
+        "strict_removed": "Суворий режим $name зняли без тебе.",
+        "strict_mod_off": "$name у суворому режимі, але мод вимкнено.",
+        "auto_relocked": "$name: знову замкнено предметів: $count."
     },
     "bc_status": {
         "locked_self": "Замкнено на Lucy Lock, і ти нічого не можеш із цим вдіяти :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(номер або ім'я): Lucy Lock на кожен предмет, який можна замкнути",
-        "usage": "/dlock (номер або ім'я)",
+        "usage": "/lucydlock (номер або ім'я)",
         "not_found": "Гравця немає в кімнаті або він не в мережі.",
         "not_allowed": "У тебе немає прав на цю команду.",
-        "nothing": "Нічого замикати. Може, спершу зв'язати?"
+        "nothing": "Нічого замикати. Може, спершу зв'язати?",
+        "swap": "Замінити твої замки на Divine Padlock ($count)",
+        "swap_description": "Замки власника, коханих і Пані, повішені тобою. Ті самі хранителі ключа."
     },
     "strict_control": {
-        "usage": "/strict (номер) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (номер) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(номер) on | off | lock | unlock | permanent | unpermanent: суворий режим",
         "no_answer": "Гравець не відповідає.",
         "refused": "З цим гравцем тобі так не можна.",
@@ -401,7 +411,7 @@
         "restraints_undone": "Зміну пут скасовано.",
         "undo_expired": "Час вийшов. Скасувати зміни вже не можна.",
         "inspect_after_send": "Спершу надішли зміни, щоб побачити налаштування цього замка.",
-        "usage": "Використання: /rdress [номер учасника]",
+        "usage": "Використання: /lucyrdress [номер учасника]",
         "command_description": "[номер учасника]: переодягнути когось з іншої кімнати ($name)",
         "reject": {
             "role": "Тобі не можна змінювати вигляд цього гравця.",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name знімає постійний суворий режим з $wearer.",
         "collar_lock_on": "$wearer і $owner домовилися: $wearer більше не може змінити власника.",
         "collar_lock_off": "$wearer і $owner домовилися зняти це: $wearer знову може змінити власника.",
-        "rdress_on": "$name вмикає /rdress для $wearer, час перевдягатися :3",
-        "rdress_lock": "$name блокує /rdress для $wearer, тепер шляху назад немає",
-        "rdress_unlock": "$name розблоковує /rdress для $wearer",
-        "rdress_role": "$name обирає, хто може використовувати /rdress на $wearer: $role",
+        "rdress_on": "$name вмикає /lucyrdress для $wearer, час перевдягатися :3",
+        "rdress_lock": "$name блокує /lucyrdress для $wearer, тепер шляху назад немає",
+        "rdress_unlock": "$name розблоковує /lucyrdress для $wearer",
+        "rdress_role": "$name обирає, хто може використовувати /lucyrdress на $wearer: $role",
         "sole_key_given": "$name віддає $holder єдиний ключ, тепер $name повністю у владі $holder :3",
         "wrong_combination": "Роззява $name вводить неправильну комбінацію: +$minutes хв зверху",
         "escape": "Дурнятко $name думає, що зможе втекти: +$minutes хв зверху",
-        "combination_unlock": "$name розблоковує $items ($wearer), ну як смакує свобода?"
+        "combination_unlock": "$name розблоковує $items ($wearer), ну як смакує свобода?",
+        "dlock_swap": "$name замінює замки на $target на Divine Padlock ($count)"
     },
     "anti_deaf": {
         "title": "Анти-глухота",
@@ -455,5 +466,21 @@
         "changed_on": "$name дозволив(ла) твою анти-глухоту.",
         "done": "Готово.",
         "description": "Поки навушники з d-lock глушать, окрім правила BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Анти-гарбл",
+        "block": "Блокувати анти-гарбл",
+        "request_off": "$name хоче заблокувати твій анти-гарбл.",
+        "changed_off": "$name заблокував(ла) твій анти-гарбл.",
+        "changed_on": "$name дозволив(ла) твій анти-гарбл.",
+        "description": "Поки кляп під d-lock спотворює мову, інші бачать лише спотворені слова."
+    },
+    "block_bcx": {
+        "title": "Блокувати BCX",
+        "block": "Блокувати BCX",
+        "request_off": "$name хоче заблокувати твої налаштування BCX.",
+        "changed_off": "$name заблокував(ла) твої налаштування BCX.",
+        "changed_on": "$name дозволив(ла) твої налаштування BCX.",
+        "description": "Глобальні налаштування, модулі та скидання даних BCX недоступні."
     }
 }

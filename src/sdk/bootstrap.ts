@@ -15,7 +15,7 @@ export interface BootstrapOptions extends ModInfo {
 
 function isOwnField(target: EventTarget | null): boolean {
     return target instanceof HTMLElement &&
-        target.closest(".up-el") !== null &&
+        target.closest(".ll-el") !== null &&
         (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement);
 }
 

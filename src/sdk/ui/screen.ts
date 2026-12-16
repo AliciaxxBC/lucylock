@@ -322,17 +322,17 @@ export abstract class Screen {
     }
 
     private buildShell(): void {
-        const shell = this.mount(el("div", "up-shell"), { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fontSize: SHELL_FONT_SIZE });
-        const header = el("header", "up-shell__header");
-        const brand = el("div", "up-brand");
-        const texts = el("div", "up-brand__texts");
-        const title = el("h1", "up-brand__title", this.title);
+        const shell = this.mount(el("div", "ll-shell"), { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fontSize: SHELL_FONT_SIZE });
+        const header = el("header", "ll-shell__header");
+        const brand = el("div", "ll-brand");
+        const texts = el("div", "ll-brand__texts");
+        const title = el("h1", "ll-brand__title", this.title);
         title.title = this.title;
         texts.append(title);
-        if (this.subtitle) texts.append(el("p", "up-brand__subtitle", this.subtitle));
+        if (this.subtitle) texts.append(el("p", "ll-brand__subtitle", this.subtitle));
         const image = this.brandImage;
         if (image) {
-            const mark = el("img", "up-brand__mark");
+            const mark = el("img", "ll-brand__mark");
             mark.src = image;
             mark.alt = "";
             brand.append(mark);
@@ -341,14 +341,14 @@ export abstract class Screen {
         this.shellElement = shell;
         this.brandElement = brand;
 
-        const close = el("button", "up-iconbtn");
+        const close = el("button", "ll-iconbtn");
         close.type = "button";
         close.append(icon(faXmark));
         Screen.tooltip(close, { text: uiTexts.back(), side: "left" });
         close.addEventListener("click", () => this.exit());
         header.append(brand, close);
 
-        this.body = el("div", "up-shell__body");
+        this.body = el("div", "ll-shell__body");
         shell.append(header, this.body);
     }
 
@@ -386,7 +386,7 @@ export abstract class Screen {
 
     /** Records `element` in the current scope; flow child or pinned on the canvas. */
     protected mount<E extends HTMLElement>(element: E, box: Box): E {
-        element.classList.add("up-el");
+        element.classList.add("ll-el");
         if (box.className) element.classList.add(...box.className.split(" ").filter(Boolean));
         if (box.style) Object.assign(element.style, box.style);
         (box.parent ?? document.body).append(element);
@@ -402,13 +402,13 @@ export abstract class Screen {
 
     protected static tooltip(host: HTMLElement, tooltip: Tooltip | undefined): void {
         if (!tooltip) return;
-        host.append(el("span", `up-tooltip up-tooltip--${tooltip.side ?? "left"}`, tooltip.text));
+        host.append(el("span", `ll-tooltip ll-tooltip--${tooltip.side ?? "left"}`, tooltip.text));
         host.setAttribute("aria-label", tooltip.text);
     }
 
     protected button(options: ButtonOptions): HTMLElement {
         const element = document.createElement(options.href ? "a" : "button") as HTMLAnchorElement | HTMLButtonElement;
-        element.className = `up-button up-button--${options.variant ?? "secondary"}`;
+        element.className = `ll-button ll-button--${options.variant ?? "secondary"}`;
         if (element instanceof HTMLButtonElement) element.type = "button";
         else {
             element.href = options.href!;
@@ -424,9 +424,9 @@ export abstract class Screen {
             } else {
                 element.append(options.icon);
             }
-            if (!options.text) element.classList.add("up-button--icon");
+            if (!options.text) element.classList.add("ll-button--icon");
         }
-        if (options.text) element.append(el("span", "up-button__label", options.text));
+        if (options.text) element.append(el("span", "ll-button__label", options.text));
         Screen.tooltip(element, options.tooltip);
         element.addEventListener("click", (event) => {
             if (isDisabledElement(element)) {
@@ -440,13 +440,13 @@ export abstract class Screen {
     }
 
     protected text(options: TextOptions): HTMLElement {
-        const element = el(options.tag ?? "p", `up-text${options.tone ? ` up-text--${options.tone}` : ""}`, options.text);
+        const element = el(options.tag ?? "p", `ll-text${options.tone ? ` ll-text--${options.tone}` : ""}`, options.text);
         if (options.align) element.style.textAlign = options.align;
         return this.mount(element, options);
     }
 
     protected input(options: InputOptions): HTMLInputElement | HTMLTextAreaElement {
-        const element = options.multiline ? el("textarea", "up-input") : el("input", "up-input");
+        const element = options.multiline ? el("textarea", "ll-input") : el("input", "ll-input");
         if (element instanceof HTMLInputElement) {
             element.type = options.type ?? "text";
             if (options.inputMode) element.inputMode = options.inputMode;
@@ -464,13 +464,13 @@ export abstract class Screen {
     }
 
     protected toggle(options: ToggleOptions): HTMLElement {
-        const element = el("div", "up-switch");
+        const element = el("div", "ll-switch");
         element.setAttribute("role", "switch");
         element.tabIndex = 0;
-        const texts = el("div", "up-switch__texts");
-        texts.append(el("p", "up-switch__label", options.label));
-        if (options.description) texts.append(el("p", "up-switch__description", options.description));
-        element.append(texts, el("span", "up-switch__track"));
+        const texts = el("div", "ll-switch__texts");
+        texts.append(el("p", "ll-switch__label", options.label));
+        if (options.description) texts.append(el("p", "ll-switch__description", options.description));
+        element.append(texts, el("span", "ll-switch__track"));
 
         const read = typeof options.checked === "function" ? options.checked : null;
         let checked = read ? safely(read, false) : (options.checked as boolean);
@@ -498,14 +498,14 @@ export abstract class Screen {
 
     protected segmented<T>(options: SegmentedOptions<T>): HTMLElement {
         if (options.menu) return this.popup(options);
-        const element = el("div", `up-seg${options.vertical ? " up-seg--vertical" : ""}`);
+        const element = el("div", `ll-seg${options.vertical ? " ll-seg--vertical" : ""}`);
         element.setAttribute("role", "radiogroup");
         if (options.label) element.setAttribute("aria-label", options.label);
         const read = typeof options.value === "function" ? (options.value as () => T) : null;
         let value = read ? read() : (options.value as T);
 
         const buttons = options.items.map((item) => {
-            const button = el("button", "up-seg__opt", item.label);
+            const button = el("button", "ll-seg__opt", item.label);
             button.type = "button";
             button.setAttribute("role", "radio");
             button.addEventListener("click", () => {
@@ -534,7 +534,7 @@ export abstract class Screen {
     }
 
     private popup<T>(options: SegmentedOptions<T>): HTMLElement {
-        const element = el("select", "up-input up-popup");
+        const element = el("select", "ll-input ll-popup");
         if (options.label) element.setAttribute("aria-label", options.label);
         const read = typeof options.value === "function" ? (options.value as () => T) : null;
         let value = read ? read() : (options.value as T);
@@ -569,7 +569,7 @@ export abstract class Screen {
     }
 
     protected select(options: SelectOptions): HTMLSelectElement {
-        const element = el("select", "up-input");
+        const element = el("select", "ll-input");
         for (const option of options.options) {
             const node = el("option", "", option.label);
             node.value = option.value;
@@ -586,51 +586,51 @@ export abstract class Screen {
 
     /** Returns the group's body. */
     protected section(options: SectionOptions): HTMLElement {
-        const element = el("section", "up-section");
+        const element = el("section", "ll-section");
         if (options.title || options.aside?.length) {
-            const head = el("div", "up-section__head");
-            head.append(el("h2", "up-section__title", options.title ?? ""));
+            const head = el("div", "ll-section__head");
+            head.append(el("h2", "ll-section__title", options.title ?? ""));
             if (options.aside?.length) {
-                const aside = el("div", "up-section__aside");
+                const aside = el("div", "ll-section__aside");
                 aside.append(...options.aside);
                 head.append(aside);
             }
             element.append(head);
         }
-        const body = el("div", "up-section__body");
+        const body = el("div", "ll-section__body");
         element.append(body);
-        if (options.description) element.append(el("p", "up-section__description", options.description));
+        if (options.description) element.append(el("p", "ll-section__description", options.description));
         this.mount(element, options);
         return body;
     }
 
     /** Returns the control slot on the right. */
     protected row(options: RowOptions): HTMLElement {
-        const element = el("div", "up-form-row");
-        const texts = el("div", "up-form-row__texts");
-        texts.append(el("p", "up-form-row__label", options.label));
-        if (options.description) texts.append(el("p", "up-form-row__description", options.description));
-        const slot = el("div", "up-form-row__control");
+        const element = el("div", "ll-form-row");
+        const texts = el("div", "ll-form-row__texts");
+        texts.append(el("p", "ll-form-row__label", options.label));
+        if (options.description) texts.append(el("p", "ll-form-row__description", options.description));
+        const slot = el("div", "ll-form-row__control");
         element.append(texts, slot);
         this.mount(element, options);
         return slot;
     }
 
     protected pageHead(parent: HTMLElement, title: string, text?: string): void {
-        const head = this.mount(el("div", "up-page-head"), { parent });
-        head.append(el("h2", "up-page-head__title", title));
-        if (text) head.append(el("p", "up-page-head__text", text));
+        const head = this.mount(el("div", "ll-page-head"), { parent });
+        head.append(el("h2", "ll-page-head__title", title));
+        if (text) head.append(el("p", "ll-page-head__text", text));
     }
 
     /** Each page has its own scope, released when leaving it. */
     protected nav(options: NavOptions): NavHandle {
-        this.shellElement.classList.add("up-shell--nav");
-        this.body.classList.add("up-shell__body--nav");
-        const sidebar = this.mount(el("aside", "up-sidebar"), { parent: this.body });
+        this.shellElement.classList.add("ll-shell--nav");
+        this.body.classList.add("ll-shell__body--nav");
+        const sidebar = this.mount(el("aside", "ll-sidebar"), { parent: this.body });
         sidebar.append(this.brandElement);
-        const navElement = this.mount(el("nav", "up-nav"), { parent: sidebar });
-        const column = this.mount(el("div", "up-column"), { parent: this.body });
-        const page = this.mount(el("div", "up-main"), { parent: column });
+        const navElement = this.mount(el("nav", "ll-nav"), { parent: sidebar });
+        const column = this.mount(el("div", "ll-column"), { parent: this.body });
+        const page = this.mount(el("div", "ll-main"), { parent: column });
         const owner = this.scope;
         let active: { item: NavItem; scope: Scope } | null = null;
 
@@ -648,13 +648,13 @@ export abstract class Screen {
             }
         };
         const buttons = options.items.map((item, index) => {
-            const button = el("button", "up-nav__item");
+            const button = el("button", "ll-nav__item");
             button.type = "button";
             if (item.icon) {
-                const tile = el("span", "up-nav__tile");
+                const tile = el("span", "ll-nav__tile");
                 if (item.tint) {
-                    tile.style.setProperty("--up-tile", item.tint);
-                    tile.style.setProperty("--up-tile-ink", tileInk(item.tint));
+                    tile.style.setProperty("--ll-tile", item.tint);
+                    tile.style.setProperty("--ll-tile-ink", tileInk(item.tint));
                 }
                 tile.append(item.icon);
                 button.append(tile);
@@ -664,8 +664,8 @@ export abstract class Screen {
             navElement.append(button);
             return button;
         });
-        navElement.append(el("div", "up-nav__spacer"));
-        if (options.note) navElement.append(el("p", "up-nav__note", options.note));
+        navElement.append(el("div", "ll-nav__spacer"));
+        if (options.note) navElement.append(el("p", "ll-nav__note", options.note));
 
         const select = (index: number) => {
             const item = options.items[index];

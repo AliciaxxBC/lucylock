@@ -6,7 +6,8 @@
         "profile_saved": "已儲存到你的設定檔",
         "combination_reset": "密碼已移除",
         "timer_reset": "計時器已清除",
-        "profile_applied": "已套用設定檔"
+        "profile_applied": "已套用設定檔",
+        "profiles_full": "你已經有 $max 個設定檔了"
     },
     "dialogs": {
         "confirm_config_deleting": "確定要刪除這個設定檔嗎？刪除後就無法復原了",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "設為永久",
             "strict_allow_lock": "鑰匙持有者可以請求開啟或鎖定",
             "strict_allow_lock_description": "每個請求都需要你同意。鎖定後，只有該鑰匙持有者或你的主人能解除。",
-            "strict_remote_undo": "復原 /rdress 更改",
+            "strict_remote_undo": "復原 /lucyrdress 更改",
             "block_anti_garble": "禁止反口塞",
             "locked_strict": "嚴格模式開著喔。祝你好運。"
         },
@@ -73,21 +74,24 @@
             "description": "已儲存的鎖設定，在鎖的同步頁套用。",
             "edit": "編輯",
             "member_count_one": "1 個會員編號",
-            "member_count": "$count 個會員編號"
+            "member_count": "$count 個會員編號",
+            "new_profile": "新增設定檔",
+            "rename": "重新命名",
+            "duplicate": "複製"
         },
         "remote_control": {
             "name": "遠端衣櫃",
             "notify_others": "在聊天室公告",
             "minimum_role_to_connect_remotely": "誰可以連線",
-            "description": "被允許的玩家可以從其他房間更改你的外觀。連線方式：/rdress [會員編號]。",
+            "description": "被允許的玩家可以從其他房間更改你的外觀。連線方式：/lucyrdress [會員編號]。",
             "access_title": "權限",
             "enabled_description": "允許遠端更改。",
             "notify_others_description": "有人改變你的外觀時在聊天室公告。",
             "member_numbers": "永遠允許",
             "member_numbers_description": "這些會員編號永遠可以連線，也能操作你的鎖。",
-            "owner_turn_on": "開啟 /rdress",
-            "owner_lock": "鎖定 /rdress",
-            "owner_unlock": "解鎖 /rdress",
+            "owner_turn_on": "開啟 /lucyrdress",
+            "owner_lock": "鎖定 /lucyrdress",
+            "owner_unlock": "解鎖 /lucyrdress",
             "owner_description": "只有主人可以開啟、選擇誰能連線或鎖定它。"
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "第 $current 頁，共 $total 頁",
             "online_timer_label": "只在上線時計時",
             "online_timer_description": "離線時間不算，只算上線的時間。",
-            "remove_on_timer_label": "計時結束時移除物品"
+            "remove_on_timer_label": "計時結束時移除物品",
+            "sync_no_profiles": "沒有已儲存的設定檔"
         },
         "main": {
             "show_room_indicator": "在玩家頭上顯示 Lucy Lock 圖示",
@@ -293,7 +298,10 @@
         "relock_all": "全部重新上鎖（$count）",
         "relock_items": "物品",
         "relock_all_sent": "已送出 $count 個上鎖請求，請稍等幾秒。",
-        "relock_nothing": "沒有需要重新上鎖的物品。"
+        "relock_nothing": "沒有需要重新上鎖的物品。",
+        "strict_removed": "$name 的嚴格模式在你不在時被解除了。",
+        "strict_mod_off": "$name 處於嚴格模式，但對方的模組關掉了。",
+        "auto_relocked": "$name：已重新鎖上 $count 件物品。"
     },
     "bc_status": {
         "locked_self": "被 Lucy Lock 鎖住了，看看你現在多無助 :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(會員號或名字)：給每件可上鎖的物品上 Lucy Lock",
-        "usage": "/dlock (會員號或名字)",
+        "usage": "/lucydlock (會員號或名字)",
         "not_found": "目標不在房間裡或已離線。",
         "not_allowed": "你沒有權限執行這個指令。",
-        "nothing": "沒有可以上鎖的物品。要不要先把人綁起來？"
+        "nothing": "沒有可以上鎖的物品。要不要先把人綁起來？",
+        "swap": "把你的鎖換成 Divine Padlock（$count）",
+        "swap_description": "你上的主人鎖、戀人鎖和女主人鎖。鑰匙持有人不變。"
     },
     "strict_control": {
-        "usage": "/strict (會員號) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (會員號) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(會員號) on | off | lock | unlock | permanent | unpermanent：嚴格模式",
         "no_answer": "目標沒有回應。",
         "refused": "你不能這樣對待對方。",
@@ -401,7 +411,7 @@
         "restraints_undone": "束縛更改已復原。",
         "undo_expired": "等待時間已過，無法復原變更。",
         "inspect_after_send": "請先送出你的變更，才能查看這把鎖的設定。",
-        "usage": "用法：/rdress [會員編號]",
+        "usage": "用法：/lucyrdress [會員編號]",
         "command_description": "[會員編號]：從其他房間幫別人換衣服（$name）",
         "reject": {
             "role": "你沒有權限更改對方的外觀。",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name 解除了 $wearer 的永久嚴格模式。",
         "collar_lock_on": "$wearer 和 $owner 達成一致：$wearer 不能再更換主人。",
         "collar_lock_off": "$wearer 和 $owner 同意解除：$wearer 又可以更換主人了。",
-        "rdress_on": "$name 為 $wearer 開啟了 /rdress，換裝時間到 :3",
-        "rdress_lock": "$name 為 $wearer 鎖定了 /rdress，這下逃不掉了",
-        "rdress_unlock": "$name 為 $wearer 解鎖了 /rdress",
-        "rdress_role": "$name 設定了誰可以對 $wearer 使用 /rdress：$role",
+        "rdress_on": "$name 為 $wearer 開啟了 /lucyrdress，換裝時間到 :3",
+        "rdress_lock": "$name 為 $wearer 鎖定了 /lucyrdress，這下逃不掉了",
+        "rdress_unlock": "$name 為 $wearer 解鎖了 /lucyrdress",
+        "rdress_role": "$name 設定了誰可以對 $wearer 使用 /lucyrdress：$role",
         "sole_key_given": "$name 把唯一的鑰匙交給了 $holder，現在 $name 完全任憑 $holder 擺布了 :3",
         "wrong_combination": "笨笨的 $name 輸入了錯誤的密碼：+$minutes 分鐘",
         "escape": "傻傻的 $name 以為逃得出這把鎖：+$minutes 分鐘",
-        "combination_unlock": "$name 解鎖了 $wearer 的 $items，自由的感覺如何？"
+        "combination_unlock": "$name 解鎖了 $wearer 的 $items，自由的感覺如何？",
+        "dlock_swap": "$name 把 $target 的鎖換成了 Divine Padlock（$count）"
     },
     "anti_deaf": {
         "title": "反耳聾",
@@ -455,5 +466,21 @@
         "changed_on": "$name 允許了你的反耳聾。",
         "done": "完成。",
         "description": "被 d-lock 耳機致聾時生效，BCX 規則「Hearing whitelist」除外。"
+    },
+    "anti_garble": {
+        "title": "反口塞",
+        "block": "禁止反口塞",
+        "request_off": "$name 想要禁止你的反口塞。",
+        "changed_off": "$name 禁止了你的反口塞。",
+        "changed_on": "$name 允許了你的反口塞。",
+        "description": "被 d-lock 的口塞堵住時，其他人只能看到含糊的話。"
+    },
+    "block_bcx": {
+        "title": "封鎖 BCX",
+        "block": "封鎖 BCX",
+        "request_off": "$name 想要封鎖你的 BCX 設定。",
+        "changed_off": "$name 封鎖了你的 BCX 設定。",
+        "changed_on": "$name 允許了你的 BCX 設定。",
+        "description": "BCX 全域設定、模組和資料清除變為灰色。"
     }
 }

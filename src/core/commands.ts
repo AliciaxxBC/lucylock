@@ -14,7 +14,7 @@ export const STRICT_BLOCKED_COMMANDS: readonly string[] = [
 /** Refused on the wearer while a worn padlock locks the outfit. */
 export const OUTFIT_COMMANDS: readonly string[] = [
     "/allcolor", "/apppaste", "/clothes", "/colorchanger", "/dissolve", "/importlooks", "/itemcolor", "/layerset", "/layershow",
-    "/naked", "/outfit", "/randomize", "/rdress", "/underwear", "/wimport1", "/wimport2", "/wimport3",
+    "/naked", "/outfit", "/randomize", "/lucyrdress", "/rdress", "/underwear", "/wimport1", "/wimport2", "/wimport3",
     "/wrobe", "/wtoggle"
 ];
 
@@ -33,8 +33,8 @@ export const TARGETED_COMMANDS: readonly string[] = [
     "/release", "/totalrelease", "/untie", "/unlock", "/free", "/unrestrain", "/unbind",
     "/strip", "/removelocks", "/unlockall", "/releaseall", "/removecollar",
     "/naked", "/underwear", "/clothes", "/randomize", "/wardrobe", "/wrobe",
-    "/wimport1", "/wimport2", "/wimport3", "/dlock", "/hint", "/lock", "/rdress", "/sleep",
-    "/spin", "/strict", "/restrain", "/pet", "/solidity", "/pose2", "/allcolor"
+    "/wimport1", "/wimport2", "/wimport3", "/lucydlock", "/dlock", "/hint", "/lock", "/rdress", "/sleep",
+    "/spin", "/lucystrict", "/strict", "/restrain", "/pet", "/solidity", "/pose2", "/allcolor"
 ];
 
 /** Targeted commands whose target is not the first argument. */

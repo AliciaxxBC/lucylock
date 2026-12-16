@@ -6,7 +6,8 @@
         "profile_saved": "Zapisano w twoich profilach",
         "combination_reset": "Kombinacja usunięta",
         "timer_reset": "Timer wyczyszczony",
-        "profile_applied": "Profil zastosowany"
+        "profile_applied": "Profil zastosowany",
+        "profiles_full": "Masz już $max profili"
     },
     "dialogs": {
         "confirm_config_deleting": "Na pewno chcesz usunąć ten profil? Potem nie da się tego cofnąć",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "Ustaw na stałe",
             "strict_allow_lock": "Posiadacze klucza mogą poprosić o włączenie lub blokadę",
             "strict_allow_lock_description": "Akceptujesz każdą prośbę. Po zablokowaniu odblokować może tylko ten posiadacz klucza albo twój właściciel.",
-            "strict_remote_undo": "Cofanie zmian /rdress",
+            "strict_remote_undo": "Cofanie zmian /lucyrdress",
             "block_anti_garble": "Blokuj anti garble",
             "locked_strict": "Tryb surowy jest włączony. Powodzenia."
         },
@@ -73,21 +74,24 @@
             "description": "Zapisane ustawienia kłódek. Zastosuj je na stronie Synchronizacja kłódki.",
             "edit": "Edytuj",
             "member_count_one": "1 numer członkowski",
-            "member_count": "Numery członkowskie: $count"
+            "member_count": "Numery członkowskie: $count",
+            "new_profile": "Nowy profil",
+            "rename": "Zmień nazwę",
+            "duplicate": "Duplikuj"
         },
         "remote_control": {
             "name": "Zdalna garderoba",
             "notify_others": "Ogłoś to na czacie pokoju",
             "minimum_role_to_connect_remotely": "Kto może się połączyć",
-            "description": "Pozwala uprawnionym graczom zmieniać twój wygląd z innego pokoju. Aby się połączyć: /rdress [numer członkowski].",
+            "description": "Pozwala uprawnionym graczom zmieniać twój wygląd z innego pokoju. Aby się połączyć: /lucyrdress [numer członkowski].",
             "access_title": "Dostęp",
             "enabled_description": "Pozwól na zdalne zmiany.",
             "notify_others_description": "Ogłoś na czacie pokoju, gdy ktoś zmieni twój wygląd.",
             "member_numbers": "Zawsze dozwoleni",
             "member_numbers_description": "Te numery członkowskie zawsze mogą się połączyć i mają dostęp do twojej kłódki.",
-            "owner_turn_on": "Włącz /rdress",
-            "owner_lock": "Zablokuj /rdress",
-            "owner_unlock": "Odblokuj /rdress",
+            "owner_turn_on": "Włącz /lucyrdress",
+            "owner_lock": "Zablokuj /lucyrdress",
+            "owner_unlock": "Odblokuj /lucyrdress",
             "owner_description": "Tylko właściciel może to włączyć, wybrać, kto może się połączyć, lub to zablokować."
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "Strona $current z $total",
             "online_timer_label": "Tylko online",
             "online_timer_description": "Czas offline się nie liczy. Tylko gdy jesteś online.",
-            "remove_on_timer_label": "Zdejmij przedmiot, gdy timer się skończy"
+            "remove_on_timer_label": "Zdejmij przedmiot, gdy timer się skończy",
+            "sync_no_profiles": "Brak zapisanych profili"
         },
         "main": {
             "show_room_indicator": "Pokazuj ikonę Lucy Lock nad graczami",
@@ -293,7 +298,10 @@
         "relock_all": "Zablokuj wszystko ponownie ($count)",
         "relock_items": "Przedmioty",
         "relock_all_sent": "Wysłano $count próśb o blokadę. Poczekaj kilka sekund.",
-        "relock_nothing": "Nie ma czego blokować."
+        "relock_nothing": "Nie ma czego blokować.",
+        "strict_removed": "Tryb surowy $name został zdjęty bez ciebie.",
+        "strict_mod_off": "$name jest w trybie surowym, ale dodatek jest wyłączony.",
+        "auto_relocked": "$name: ponownie zablokowano $count przedmiotów."
     },
     "bc_status": {
         "locked_self": "Zamknięte na Lucy Lock, zobacz, teraz nic nie możesz zrobić :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(numer lub imię): Lucy Lock na każdym przedmiocie, który da się zamknąć",
-        "usage": "/dlock (numer lub imię)",
+        "usage": "/lucydlock (numer lub imię)",
         "not_found": "Celu nie ma w pokoju albo jest offline.",
         "not_allowed": "Nie masz uprawnień do tej komendy.",
-        "nothing": "Nie ma żadnego przedmiotu do zamknięcia. Może najpierw jakieś więzy?"
+        "nothing": "Nie ma żadnego przedmiotu do zamknięcia. Może najpierw jakieś więzy?",
+        "swap": "Zamień swoje zamki na Divine Padlocki ($count)",
+        "swap_description": "Kłódki właściciela, kochanków i Pani założone przez ciebie. Ci sami posiadacze klucza."
     },
     "strict_control": {
-        "usage": "/strict (numer) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (numer) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(numer) on | off | lock | unlock | permanent | unpermanent: tryb surowy",
         "no_answer": "Brak odpowiedzi od celu.",
         "refused": "Nie możesz tego zrobić tej osobie.",
@@ -401,7 +411,7 @@
         "restraints_undone": "Zmiana więzów cofnięta.",
         "undo_expired": "Czas minął. Nie możesz już cofnąć zmian.",
         "inspect_after_send": "Najpierw wyślij swoje zmiany, aby zobaczyć ustawienia tej kłódki.",
-        "usage": "Użycie: /rdress [numer członkowski]",
+        "usage": "Użycie: /lucyrdress [numer członkowski]",
         "command_description": "[numer członkowski]: przebierz kogoś z innego pokoju ($name)",
         "reject": {
             "role": "Nie masz uprawnień, żeby zmieniać wygląd tej osoby.",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name zdejmuje stały tryb surowy z $wearer.",
         "collar_lock_on": "$wearer i $owner się zgodzili: $wearer nie może już zmienić właściciela.",
         "collar_lock_off": "$wearer i $owner zgodzili się to zdjąć: $wearer znów może zmienić właściciela.",
-        "rdress_on": "$name włącza /rdress dla $wearer, czas na przebieranki :3",
-        "rdress_lock": "$name blokuje /rdress dla $wearer, teraz nie ma już ucieczki",
-        "rdress_unlock": "$name odblokowuje /rdress dla $wearer",
-        "rdress_role": "$name wybiera, kto może używać /rdress na $wearer: $role",
+        "rdress_on": "$name włącza /lucyrdress dla $wearer, czas na przebieranki :3",
+        "rdress_lock": "$name blokuje /lucyrdress dla $wearer, teraz nie ma już ucieczki",
+        "rdress_unlock": "$name odblokowuje /lucyrdress dla $wearer",
+        "rdress_role": "$name wybiera, kto może używać /lucyrdress na $wearer: $role",
         "sole_key_given": "$name daje $holder jedyny klucz, teraz $name jest całkowicie na łasce $holder :3",
         "wrong_combination": "Gapa $name wpisuje złą kombinację: +$minutes min kary",
         "escape": "Głuptas $name myśli, że wymknie się kłódce: +$minutes min kary",
-        "combination_unlock": "$name odblokowuje $items ($wearer), jak smakuje wolność?"
+        "combination_unlock": "$name odblokowuje $items ($wearer), jak smakuje wolność?",
+        "dlock_swap": "$name zamienia zamki na $target na Divine Padlocki ($count)"
     },
     "anti_deaf": {
         "title": "Anty głuchota",
@@ -455,5 +466,21 @@
         "changed_on": "$name zezwolił(a) na twoją anty głuchotę.",
         "done": "Gotowe.",
         "description": "Gdy słuchawki z d-lockiem ogłuszają, poza regułą BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Blokuj anti garble",
+        "request_off": "$name chce zablokować twój anti garble.",
+        "changed_off": "$name zablokował(a) twój anti garble.",
+        "changed_on": "$name zezwolił(a) na twój anti garble.",
+        "description": "Gdy knebel z d-lockiem zniekształca twoją mowę, inni czytają tylko zniekształcone słowa."
+    },
+    "block_bcx": {
+        "title": "Zablokuj BCX",
+        "block": "Zablokuj BCX",
+        "request_off": "$name chce zablokować twoje ustawienia BCX.",
+        "changed_off": "$name zablokował(a) twoje ustawienia BCX.",
+        "changed_on": "$name zezwolił(a) na twoje ustawienia BCX.",
+        "description": "Globalne ustawienia, moduły i czyszczenie danych BCX są wyszarzone."
     }
 }

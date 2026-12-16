@@ -43,11 +43,11 @@ export function renderMemberNumbersEditor(container: HTMLElement, options: Membe
 
     const render = () => {
         container.replaceChildren();
-        container.classList.add("up-members");
+        container.classList.add("ll-members");
         const numbers = options.getNumbers();
 
-        const row = el("div", "up-row");
-        input = el("input", "up-input");
+        const row = el("div", "ll-row");
+        input = el("input", "ll-input");
         input.style.flex = "1";
         input.style.width = "auto";
         input.style.minWidth = "0";
@@ -75,7 +75,7 @@ export function renderMemberNumbersEditor(container: HTMLElement, options: Membe
             const sanitized = input.value.replace(/[^\d\s,;]/g, "");
             if (sanitized !== input.value) input.value = sanitized;
         });
-        const addButton = el("button", "up-button up-button--secondary", t2("add"));
+        const addButton = el("button", "ll-button ll-button--secondary", t2("add"));
         addButton.type = "button";
         addButton.disabled = disabled;
         addButton.addEventListener("click", (event) => {
@@ -83,7 +83,7 @@ export function renderMemberNumbersEditor(container: HTMLElement, options: Membe
             event.stopPropagation();
             submit();
         });
-        const clear = el("button", "up-button up-button--ghost", t2("clear_all"));
+        const clear = el("button", "ll-button ll-button--ghost", t2("clear_all"));
         clear.type = "button";
         clear.disabled = disabled || numbers.length === 0;
         clear.addEventListener("click", (event) => {
@@ -95,16 +95,16 @@ export function renderMemberNumbersEditor(container: HTMLElement, options: Membe
         });
         row.append(input, addButton, clear);
 
-        const chips = el("div", "up-members__chips");
+        const chips = el("div", "ll-members__chips");
         if (numbers.length === 0) {
-            chips.append(el("div", "up-members__empty", disabled ? t2("member_numbers_disabled") : t2("member_numbers_empty")));
+            chips.append(el("div", "ll-members__empty", disabled ? t2("member_numbers_disabled") : t2("member_numbers_empty")));
         }
         for (const memberNumber of numbers) {
-            const chip = el("div", "up-members__chip");
+            const chip = el("div", "ll-members__chip");
             const roomCharacter = ChatRoomCharacter?.find((c) => c.MemberNumber === memberNumber);
             chip.append(el("span", "", roomCharacter ? `${nickname(roomCharacter)} · ${memberNumber}` : String(memberNumber)));
             if (!disabled) {
-                const remove = el("button", "up-members__remove", "×");
+                const remove = el("button", "ll-members__remove", "×");
                 remove.type = "button";
                 remove.title = t("settings.padlock_editor.remove_member", { number: memberNumber });
                 remove.setAttribute("aria-label", remove.title);

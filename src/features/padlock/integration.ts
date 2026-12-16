@@ -2,12 +2,12 @@ import { PADLOCK_ASSET_NAME } from "@/config";
 import { onRemoteStorage, saveStorage } from "@/storage";
 import { hook, hookOptional, HookPriority } from "@/utils/hooks";
 import { BaseLock } from "@/core/roles";
+import { sentOpens, type SentItem } from "@/core/sent";
 import { isPadlockAsset, PADLOCK_IMAGE } from "./asset";
 import { checkPadlocks, onPlayerAppearanceChange, outfitBeforeChange, restoreOutfit } from "./enforcement";
 import { batchLock, internalAction, serverSync } from "./guards";
 import { groupOf, hasBaseLock, isMarked, mark, unmark } from "./marker";
-import { canPutPadlockOn, getPadlockSettings, getSavedItemData, hasKeyToPadlock, isLucyLock, outfitLockedFor, playerLocks, registerPadlock, removePadlockEntry } from "./registry";
-import { ensureValidatedLock, scheduleAppearancePush } from "./lockItem";
+import { canPutPadlockOn, getPadlockSettings, hasKeyToPadlock, isLucyLock, outfitLockedFor, playerLocks, registerPadlock, removePadlockEntry } from "./registry";
 import { sendPutPadlock } from "./network";
 import { remoteControlState } from "@/features/remoteControl/state";
 import { findCharacter, nickname } from "@/sdk/characters";
@@ -27,7 +27,6 @@ function markAllRemoteLocks(): void {
     for (const C of ChatRoomCharacter ?? []) markRemoteLocks(C);
 }
 
-/** InventoryLock's `AppliedBy` can be a number or a Character. */
 function appliedByMemberNumber(appliedBy: unknown): number {
     if (typeof appliedBy === "number" && Number.isSafeInteger(appliedBy)) return appliedBy;
     if (typeof appliedBy === "object" && appliedBy !== null && typeof (appliedBy as Character).MemberNumber === "number") {
@@ -38,7 +37,6 @@ function appliedByMemberNumber(appliedBy: unknown): number {
 
 const supportsLucyLock = (C: Character | null | undefined) => !!C && (C.IsPlayer() || !!C.LucyLock);
 
-/** Asked for every item a dialog shows: computed once per frame and character. */
 let outfitMemo: { time: number; C: Character; locked: boolean } | null = null;
 
 function outfitLocked(C: Character | null | undefined): boolean {
@@ -50,7 +48,6 @@ function outfitLocked(C: Character | null | undefined): boolean {
 }
 
 function registerLockHooks(): void {
-    // Applying our asset really applies an exclusive base lock, marked as Lucy Lock.
     hook("InventoryLock", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [C, itemOrGroup, lock, appliedBy] = args;
         const lockName = typeof lock === "string" ? lock : lock?.Asset?.Name;
@@ -66,30 +63,15 @@ function registerLockHooks(): void {
         mark(item);
         const group = groupOf(item);
         if (C.IsPlayer()) {
-            // Preserve the first applier, but validate the actual BC lock properties on the wearer.
-            const ownerId = appliedByMemberNumber(appliedBy);
-            if (!playerLocks()[group]) registerPadlock(group, ownerId);
-            const entry = playerLocks()[group];
-            if (entry) {
-                const actualBaseLock = ensureValidatedLock(item, group, entry.owner, entry.baseLock ?? BaseLock.EXCLUSIVE);
-                const saved = playerLocks()[group];
-                if (saved) {
-                    if (actualBaseLock === BaseLock.EXCLUSIVE) delete saved.baseLock;
-                    else saved.baseLock = actualBaseLock;
-                    saved.item = getSavedItemData(item);
-                }
-            }
-            if (!batchLock.active) {
-                saveStorage();
-                scheduleAppearancePush(900);
-            }
+            if (playerLocks()[group]) return result;
+            registerPadlock(group, appliedByMemberNumber(appliedBy));
+            if (!batchLock.active) saveStorage();
         } else if (C.LucyLock && !batchLock.active) {
             sendPutPadlock(C, group);
         }
         return result;
     });
 
-    // Only keyholders can unlock.
     hook("DialogCanUnlock", HookPriority.OVERRIDE_BEHAVIOR, (args, next) => {
         const [target, item] = args;
         if (!supportsLucyLock(target) || !isLucyLock(item, target)) return next(args);
@@ -98,7 +80,6 @@ function registerLockHooks(): void {
         return hasKeyToPadlock(group, Player, target);
     });
 
-    // A legitimate unlock (keyholder / internal) drops the marker and the entry.
     hook("InventoryUnlock", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [target, itemOrGroup] = args;
         const item = typeof itemOrGroup === "string" ? InventoryGet(target, itemOrGroup) : itemOrGroup;
@@ -106,7 +87,6 @@ function registerLockHooks(): void {
             unmark(item);
             const group = groupOf(item);
             if (target?.IsPlayer() && playerLocks()[group] && (internalAction.active || hasKeyToPadlock(group, Player, Player))) {
-                // Timer and combination unlocks remove (and log) their entry before unlocking.
                 removePadlockEntry(group, internalAction.active
                     ? { kind: "released_invalid" }
                     : { kind: "unlocked_key", by: Player.MemberNumber });
@@ -118,7 +98,7 @@ function registerLockHooks(): void {
 }
 
 function registerBundleHooks(): void {
-    // BC strips unknown properties from outgoing bundles: keep our marker.
+    // BC strips unknown properties from outgoing bundles.
     hook("ItemPropertiesCompress", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const result = next(args);
         if (result && typeof result === "object" && isMarked(args[0])) {
@@ -150,13 +130,15 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // Inspect stays open without item permissions: the settings are read-only.
     hook("DialogMenuButtonBuild", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const result = next(args);
         const [C] = args;
         if (DialogMenuMode === "locked" && C?.FocusGroup && Array.isArray(DialogMenuButton) &&
             supportsLucyLock(C) && isLucyLock(InventoryGet(C, C.FocusGroup.Name), C)) {
             DialogMenuButton = DialogMenuButton.map((button) => (button === "InspectLockDisabled" ? "InspectLock" : button));
+            if (!hasKeyToPadlock(C.FocusGroup.Name as AssetGroupItemName, Player, C)) {
+                DialogMenuButton = DialogMenuButton.filter((button) => (button as string) !== "BCX_UnlockDisabled");
+            }
         }
         return result;
     });
@@ -170,14 +152,13 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // Don't offer the padlock on players who can't receive it.
     hook("DialogInventoryAdd", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [C, item] = args;
         if (isPadlockAsset(item.Asset) && !supportsLucyLock(C)) return;
         return next(args);
     });
 
-    // Plain icon name: BC compares icons by name on refresh, so a custom object was appended each time.
+    // BC compares icons by name on refresh, so pass a plain name.
     hook("DialogGetLockIcon", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [item] = args;
         const C = CharacterGetCurrent();
@@ -187,7 +168,7 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // BC looks for a padlock icon at the asset's preview path, which our asset does not have.
+    // BC looks for a padlock icon at the asset's preview path.
     hookOptional("ElementButton._ParseIcons", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const result = next(args) as { iconGrid: HTMLElement; tooltip: [HTMLElement, HTMLElement] } | null;
         if (result) {
@@ -197,7 +178,7 @@ function registerMenuHooks(): void {
             const entry = result.tooltip[1]?.querySelector(`[id$="-icon-li-${PADLOCK_ASSET_NAME}"]`);
             if (entry instanceof HTMLElement) {
                 entry.style.backgroundImage = `url("${PADLOCK_IMAGE}")`;
-                entry.textContent = "Lucy Lock";
+                entry.textContent = "Divine Padlock";
             }
         }
         return result as never;
@@ -211,8 +192,9 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
+    const previewPath = `Assets/Female3DCG/ItemMisc/Preview/${PADLOCK_ASSET_NAME}.png`;
     hook("DrawImageResize", HookPriority.ADD_BEHAVIOR, (args, next) => {
-        if (args[0] === `Assets/Female3DCG/ItemMisc/Preview/${PADLOCK_ASSET_NAME}.png`) args[0] = PADLOCK_IMAGE;
+        if (args[0] === previewPath) args[0] = PADLOCK_IMAGE;
         return next(args);
     });
 
@@ -227,7 +209,6 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // BC greys out (red) the room's Dress button and refuses its own wardrobe through this check.
     const canChangeOwnClothes = Player.CanChangeOwnClothes;
     Player.CanChangeOwnClothes = function (this: Character) {
         return !outfitLocked(Player) && canChangeOwnClothes.call(this);
@@ -235,19 +216,16 @@ function registerMenuHooks(): void {
 
     const refuseOwnWardrobe = () => toasts.error({ message: t("bc_status.outfit_locked"), duration: 4000 });
 
-    // The blocked Dress button opens nothing: say why.
     hookOptional("ChatRoomOpenWardrobeScreen", HookPriority.ADD_BEHAVIOR, (args, next) => {
         if (outfitLocked(Player)) return refuseOwnWardrobe();
         return next(args);
     });
 
-    // Every own-wardrobe button (room, main hall, private room, dialog) opens this screen.
     hook("CharacterAppearanceLoadCharacter", HookPriority.ADD_BEHAVIOR, (args, next) => {
         if (args[0]?.IsPlayer() && outfitLocked(Player)) return refuseOwnWardrobe();
         return next(args);
     });
 
-    // Put permission is ours, not BC's item permissions.
     hook("InventoryIsPermissionBlocked", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [C, assetName] = args;
         if (assetName === PADLOCK_ASSET_NAME) return !canPutPadlockOn(Player, C);
@@ -259,7 +237,6 @@ function registerMenuHooks(): void {
         return next(args);
     });
 
-    // Players without the mod see "Lucy Lock" instead of an unknown asset name.
     hook("ServerSend", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const [command, data] = args as [string, { Dictionary?: unknown[] } | undefined];
         if (command === "ChatRoomChat" && Array.isArray(data?.Dictionary)) {
@@ -268,7 +245,7 @@ function registerMenuHooks(): void {
                 const record = entry as Record<string, unknown> | null;
                 if (record && record.AssetName === PADLOCK_ASSET_NAME && typeof record.Tag === "string") {
                     changed = true;
-                    return { Tag: record.Tag, Text: "Lucy Lock" };
+                    return { Tag: record.Tag, Text: "Divine Padlock" };
                 }
                 return entry;
             });
@@ -279,7 +256,7 @@ function registerMenuHooks(): void {
 }
 
 function registerSyncHooks(): void {
-    // Async in R134: run checks only once the room is fully loaded.
+    // Async in R134: wait until the room is fully loaded.
     hook("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
         const result = serverSync.run(() => next(args));
         return Promise.resolve(result).then(() => {
@@ -300,7 +277,7 @@ function registerSyncHooks(): void {
         const outfit = onPlayer ? outfitBeforeChange(data.Source, data.Item.Group) : null;
         const result = serverSync.run(() => next(args));
         if (outfit && restoreOutfit(outfit)) return result;
-        if (onPlayer) onPlayerAppearanceChange(findCharacter(data.Source) ?? null);
+        if (onPlayer) onPlayerAppearanceChange(findCharacter(data.Source) ?? null, (group, name, lock) => sentOpens([data.Item], group, name, lock, data.Item.Group));
         return result;
     });
 
@@ -310,18 +287,17 @@ function registerSyncHooks(): void {
         const outfit = onPlayer ? outfitBeforeChange(data.SourceMemberNumber) : null;
         const result = serverSync.run(() => next(args));
         if (outfit && restoreOutfit(outfit)) return result;
-        if (onPlayer) onPlayerAppearanceChange(findCharacter(data.SourceMemberNumber) ?? null);
+        const sent = data?.Character?.Appearance as readonly SentItem[] | undefined;
+        if (onPlayer) onPlayerAppearanceChange(findCharacter(data.SourceMemberNumber) ?? null, Array.isArray(sent) ? (group, name, lock) => sentOpens(sent, group, name, lock) : undefined);
         return result;
     });
 
-    // Changes the player makes through the item menu.
     hook("ChatRoomCharacterItemUpdate", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const result = next(args);
         if (!remoteControlState.interacting && !serverSync.active && args[0]?.IsPlayer()) onPlayerAppearanceChange(Player);
         return result;
     });
 
-    // BC's correction update during a sync is not the wearer's change: the sync handler checks it with its real source.
     hook("ChatRoomCharacterUpdate", HookPriority.ADD_BEHAVIOR, (args, next) => {
         const result = next(args);
         if (!remoteControlState.interacting && !internalAction.active && !serverSync.active && args[0]?.IsPlayer()) onPlayerAppearanceChange(Player);
@@ -337,4 +313,3 @@ export function registerIntegrationHooks(): void {
     registerMenuHooks();
     registerSyncHooks();
 }
-

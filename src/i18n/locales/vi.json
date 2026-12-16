@@ -6,7 +6,8 @@
         "profile_saved": "Đã lưu vào hồ sơ",
         "combination_reset": "Đã xóa mã khóa",
         "timer_reset": "Đã xóa hẹn giờ",
-        "profile_applied": "Đã áp dụng hồ sơ"
+        "profile_applied": "Đã áp dụng hồ sơ",
+        "profiles_full": "Bạn đã có $max hồ sơ"
     },
     "dialogs": {
         "confirm_config_deleting": "Bạn chắc muốn xóa hồ sơ này chứ? Xóa rồi là không hoàn tác được đâu",
@@ -63,7 +64,7 @@
             "strict_permanent_button": "Bật vĩnh viễn",
             "strict_allow_lock": "Người giữ chìa được xin bật hoặc khóa nó",
             "strict_allow_lock_description": "Bạn chấp nhận từng yêu cầu. Khi đã khóa, chỉ người giữ chìa đó hoặc chủ nhân của bạn mới mở được.",
-            "strict_remote_undo": "Hoàn tác thay đổi /rdress",
+            "strict_remote_undo": "Hoàn tác thay đổi /lucyrdress",
             "block_anti_garble": "Chặn anti garble",
             "locked_strict": "Chế độ nghiêm ngặt đang bật. Chúc may mắn."
         },
@@ -73,21 +74,24 @@
             "description": "Cài đặt ổ khóa đã lưu. Áp dụng từ trang Đồng bộ của ổ khóa.",
             "edit": "Sửa",
             "member_count_one": "1 số thành viên",
-            "member_count": "$count số thành viên"
+            "member_count": "$count số thành viên",
+            "new_profile": "Hồ sơ mới",
+            "rename": "Đổi tên",
+            "duplicate": "Nhân bản"
         },
         "remote_control": {
             "name": "Tủ đồ từ xa",
             "notify_others": "Thông báo trong phòng chat",
             "minimum_role_to_connect_remotely": "Ai được kết nối",
-            "description": "Cho người được phép đổi diện mạo của bạn từ phòng khác. Để kết nối: /rdress [số thành viên].",
+            "description": "Cho người được phép đổi diện mạo của bạn từ phòng khác. Để kết nối: /lucyrdress [số thành viên].",
             "access_title": "Quyền truy cập",
             "enabled_description": "Cho phép thay đổi từ xa.",
             "notify_others_description": "Thông báo trong phòng chat khi có người đổi diện mạo của bạn.",
             "member_numbers": "Luôn được phép",
             "member_numbers_description": "Những số thành viên này luôn kết nối được và có quyền với ổ khóa của bạn.",
-            "owner_turn_on": "Bật /rdress",
-            "owner_lock": "Khóa /rdress",
-            "owner_unlock": "Mở khóa /rdress",
+            "owner_turn_on": "Bật /lucyrdress",
+            "owner_lock": "Khóa /lucyrdress",
+            "owner_unlock": "Mở khóa /lucyrdress",
             "owner_description": "Chỉ chủ nhân mới có thể bật, chọn ai được kết nối hoặc khóa nó."
         },
         "padlock_editor": {
@@ -253,7 +257,8 @@
             "log_page": "Trang $current / $total",
             "online_timer_label": "Chỉ khi online",
             "online_timer_description": "Thời gian offline không tính. Chỉ tính khi bạn online.",
-            "remove_on_timer_label": "Tháo vật phẩm khi hẹn giờ kết thúc"
+            "remove_on_timer_label": "Tháo vật phẩm khi hẹn giờ kết thúc",
+            "sync_no_profiles": "Chưa lưu hồ sơ nào"
         },
         "main": {
             "show_room_indicator": "Hiện biểu tượng Lucy Lock trên đầu người chơi",
@@ -293,7 +298,10 @@
         "relock_all": "Khóa lại tất cả ($count)",
         "relock_items": "Vật phẩm",
         "relock_all_sent": "Đã gửi $count yêu cầu khóa. Chờ vài giây.",
-        "relock_nothing": "Không có gì để khóa lại."
+        "relock_nothing": "Không có gì để khóa lại.",
+        "strict_removed": "Chế độ nghiêm ngặt của $name đã bị gỡ mà không có bạn.",
+        "strict_mod_off": "$name đang ở chế độ nghiêm ngặt, nhưng addon của họ đang tắt.",
+        "auto_relocked": "$name: đã khóa lại $count món đồ."
     },
     "bc_status": {
         "locked_self": "Bị khóa bằng Lucy Lock, nhìn xem giờ bạn bất lực chưa kìa :3",
@@ -302,13 +310,15 @@
     },
     "dlock": {
         "command_description": "(số thành viên hoặc tên): Dùng Lucy Lock lên mọi vật phẩm khóa được",
-        "usage": "/dlock (số thành viên hoặc tên)",
+        "usage": "/lucydlock (số thành viên hoặc tên)",
         "not_found": "Mục tiêu không có trong phòng hoặc đang offline.",
         "not_allowed": "Bạn không có quyền dùng lệnh này.",
-        "nothing": "Không có vật phẩm nào để khóa. Hay trói họ lại trước đi?"
+        "nothing": "Không có vật phẩm nào để khóa. Hay trói họ lại trước đi?",
+        "swap": "Đổi khóa của bạn thành Divine Padlock ($count)",
+        "swap_description": "Ổ khóa chủ nhân, người yêu và Nữ chủ do bạn khóa. Người giữ chìa vẫn như cũ."
     },
     "strict_control": {
-        "usage": "/strict (số thành viên) on | off | lock | unlock | permanent | unpermanent",
+        "usage": "/lucystrict (số thành viên) on | off | lock | unlock | permanent | unpermanent",
         "command_description": "(số thành viên) on | off | lock | unlock | permanent | unpermanent: chế độ nghiêm ngặt",
         "no_answer": "Mục tiêu không phản hồi.",
         "refused": "Bạn không được làm vậy với họ.",
@@ -401,7 +411,7 @@
         "restraints_undone": "Đã hoàn tác thay đổi đồ trói.",
         "undo_expired": "Hết thời gian chờ rồi. Bạn không thể hoàn tác thay đổi nữa.",
         "inspect_after_send": "Hãy gửi thay đổi trước để xem cài đặt của ổ khóa này.",
-        "usage": "Cách dùng: /rdress [số thành viên]",
+        "usage": "Cách dùng: /lucyrdress [số thành viên]",
         "command_description": "[số thành viên]: thay đồ cho người ở phòng khác ($name)",
         "reject": {
             "role": "Bạn không được phép đổi diện mạo của họ.",
@@ -435,14 +445,15 @@
         "strict_unpermanent": "$name gỡ chế độ nghiêm ngặt vĩnh viễn của $wearer.",
         "collar_lock_on": "$wearer và $owner đã đồng ý: $wearer không thể đổi chủ nhân nữa.",
         "collar_lock_off": "$wearer và $owner đồng ý gỡ: $wearer lại có thể đổi chủ nhân.",
-        "rdress_on": "$name bật /rdress cho $wearer, đến giờ thay đồ rồi :3",
-        "rdress_lock": "$name khóa /rdress của $wearer, giờ hết đường thoát rồi",
-        "rdress_unlock": "$name mở khóa /rdress của $wearer",
-        "rdress_role": "$name chọn ai được dùng /rdress lên $wearer: $role",
+        "rdress_on": "$name bật /lucyrdress cho $wearer, đến giờ thay đồ rồi :3",
+        "rdress_lock": "$name khóa /lucyrdress của $wearer, giờ hết đường thoát rồi",
+        "rdress_unlock": "$name mở khóa /lucyrdress của $wearer",
+        "rdress_role": "$name chọn ai được dùng /lucyrdress lên $wearer: $role",
         "sole_key_given": "$name trao chìa khóa duy nhất cho $holder, giờ $name hoàn toàn nằm trong tay $holder :3",
         "wrong_combination": "$name hậu đậu nhập sai mã: phạt +$minutes phút",
         "escape": "$name ngây thơ tưởng thoát được ổ khóa: phạt +$minutes phút",
-        "combination_unlock": "$name mở khóa $items của $wearer, tự do thấy sao nào?"
+        "combination_unlock": "$name mở khóa $items của $wearer, tự do thấy sao nào?",
+        "dlock_swap": "$name đổi khóa của $target thành Divine Padlock ($count)"
     },
     "anti_deaf": {
         "title": "Chống điếc",
@@ -455,5 +466,21 @@
         "changed_on": "$name đã cho phép chống điếc của bạn.",
         "done": "Xong.",
         "description": "Khi tai nghe d-lock làm điếc, trừ luật BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Chặn anti garble",
+        "request_off": "$name muốn chặn anti garble của bạn.",
+        "changed_off": "$name đã chặn anti garble của bạn.",
+        "changed_on": "$name đã cho phép anti garble của bạn.",
+        "description": "Khi bịt miệng có d-lock làm méo lời bạn, người khác chỉ đọc được lời bị méo."
+    },
+    "block_bcx": {
+        "title": "Chặn BCX",
+        "block": "Chặn BCX",
+        "request_off": "$name muốn chặn cài đặt BCX của bạn.",
+        "changed_off": "$name đã chặn cài đặt BCX của bạn.",
+        "changed_on": "$name đã cho phép cài đặt BCX của bạn.",
+        "description": "Cài đặt chung, mô-đun và xóa dữ liệu BCX bị làm mờ."
     }
 }

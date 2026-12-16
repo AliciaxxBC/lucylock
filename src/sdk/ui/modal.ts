@@ -74,29 +74,29 @@ export function showModal(options: ModalOptions): void {
     close(true);
     ensureStyles();
     const dismissible = options.dismissible !== false;
-    const overlay = element("div", "up-modal-overlay");
-    const modal = element("div", "up-modal");
+    const overlay = element("div", "ll-modal-overlay");
+    const modal = element("div", "ll-modal");
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.tabIndex = -1;
 
-    const frame = element("div", "up-modal__frame");
+    const frame = element("div", "ll-modal__frame");
     frame.setAttribute("aria-hidden", "true");
     modal.append(frame);
 
-    const head = element("div", "up-modal__head");
-    const title = element("span", "up-modal__title", options.title);
-    title.id = `up-modal-title-${Date.now()}`;
+    const head = element("div", "ll-modal__head");
+    const title = element("span", "ll-modal__title", options.title);
+    title.id = `ll-modal-title-${Date.now()}`;
     modal.setAttribute("aria-labelledby", title.id);
     head.append(title);
     if (theme.mark) {
-        const mark = element("img", "up-modal__mark");
+        const mark = element("img", "ll-modal__mark");
         mark.src = theme.mark;
         mark.alt = "";
         head.append(mark);
     }
     if (options.closeButton) {
-        const cross = element("button", "up-iconbtn up-modal__close");
+        const cross = element("button", "ll-iconbtn ll-modal__close");
         cross.type = "button";
         cross.setAttribute("aria-label", uiTexts.cancel());
         cross.append(icon(faXmark));
@@ -109,21 +109,21 @@ export function showModal(options: ModalOptions): void {
     }
     modal.append(head);
 
-    const body = element("div", "up-modal__body");
+    const body = element("div", "ll-modal__body");
     options.body.forEach((content, index) => {
         if (typeof content !== "string") {
             body.append(content);
             return;
         }
         const highlight = options.warning && index === 0;
-        body.append(element("p", highlight ? "up-modal__warning" : "", content));
+        body.append(element("p", highlight ? "ll-modal__warning" : "", content));
     });
     modal.append(body);
 
-    const footer = element("div", options.wideButtons ? "up-modal__foot up-modal__foot--wide" : "up-modal__foot");
+    const footer = element("div", options.wideButtons ? "ll-modal__foot ll-modal__foot--wide" : "ll-modal__foot");
     for (const button of options.buttons) {
         const primary = button.variant !== "secondary";
-        const node = element("button", primary ? "up-button up-button--primary" : "up-button", button.text);
+        const node = element("button", primary ? "ll-button ll-button--primary" : "ll-button", button.text);
         node.type = "button";
         if (primary && theme.primaryIcon) node.append(icon(theme.primaryIcon));
         node.addEventListener("click", (event) => {

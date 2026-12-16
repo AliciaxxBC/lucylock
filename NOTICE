@@ -14,8 +14,12 @@ https://github.com/FurryZoi/Devious-Obligate-Great-Stuff
 https://github.com/AdyaAagni/Devious-Obligate-Great-Stuff
 
 Lucy Lock retains Divine Padlock's GPL-3.0-or-later licensing and attribution.
-Lucy-specific modifications include rebranding, the pink visual theme, native lock
-asset identity, and changes to the lock permission and user interface behavior.
+Lucy Lock is an independent modified version with separate mod/storage identity,
+lock asset identity, hidden packet tag, chat commands, DOM/CSS namespace and blue UI.
+It also includes its own changes to consent-aware restrictions, BCX blocking,
+keyholder receipts/alerts, automatic relocking, profiles and lock swapping.
+
+Lucy Lock modifications dated 16 December 2026.
 
 This program is free software: you can redistribute it and/or modify it under the
 terms of the GNU General Public License as published by the Free Software Foundation,

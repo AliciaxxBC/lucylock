@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: "0.6.0",
+        changes: [
+            "Independent Lucy Lock release with a blue interface and isolated UI, packet and command namespaces.",
+            "Ported upstream 1.27/1.28 BCX blocking, consent-aware restrictions, receipt-backed removal verification and automatic keyholder relocking.",
+            "Added profile rename and duplicate, lock swapping, and a GitHub Pages auto-updating runtime loader.",
+            "Existing Lucy Lock settings, locks and the wearer's opt-in/permission checks are preserved."
+        ]
+    },
+    {
         version: "1.26.0",
         changes: [
             "New /help dlock: every Lucy Lock command.",

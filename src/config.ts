@@ -78,8 +78,8 @@ export const BLOCKED_CHEAT_COMMANDS: readonly string[] = [
     "/resetdifficulty", "/safeworditem", "/solidity", "/unlock", "/untie",
     "/free", "/unrestrain", "/unbind", "/strip", "/bcc", "/cheat", "/escape",
     "/removelocks", "/unlockall", "/releaseall", "/leaveroom", "/forceleave",
-    "/hint", "/lock", "/rdress", "/setdevious", "/sfchaste", "/shock", "/sleep",
-    "/spin", "/strict", "/trsee", "/vibe", "/vrsee", "/weaken", "/wheel", "/restrain", "/pet"
+    "/hint", "/lock", "/lucyrdress", "/rdress", "/setdevious", "/sfchaste", "/shock", "/sleep",
+    "/spin", "/lucystrict", "/strict", "/trsee", "/vibe", "/vrsee", "/weaken", "/wheel", "/restrain", "/pet"
 ];
 
 /** Cosmetic groups other mods animate (BCAR ears, tail, wings); never padlocked, so not a wardrobe bypass. */

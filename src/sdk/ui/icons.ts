@@ -10,7 +10,7 @@ export function icon(definition: IconDefinition): SVGElement {
     svg.setAttribute("fill", "currentColor");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
-    svg.classList.add("up-icon");
+    svg.classList.add("ll-icon");
     for (const d of Array.isArray(pathData) ? pathData : [pathData]) {
         const path = document.createElementNS(SVG_NS, "path");
         path.setAttribute("d", d);

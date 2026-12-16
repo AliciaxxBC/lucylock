@@ -122,6 +122,13 @@ export function canPutPadlockOn(actor: Character, wearer: Character): boolean {
     return canPutPadlock(storage.padlock.putMinimumRole, relationshipBetween(actor, wearer));
 }
 
+/** Whether a member may alter a particular locked inventory item on this wearer. */
+export function mayChangeLockedItem(wearer: Character, member: number, item: Item): boolean {
+    const lock = InventoryGetLock(item);
+    return !ValidationIsItemBlockedOrLimited(wearer, member, item.Asset.Group.Name, item.Asset.Name) &&
+        (!lock || ValidationIsLockChangePermitted(lock, ValidationCreateDiffParams(wearer, member)));
+}
+
 export function canSetKeyHolderRoleOn(actor: Character, wearer: Character, role: KeyHolderRole): boolean {
     return canSetKeyHolderRole(role, relationshipBetween(actor, wearer));
 }

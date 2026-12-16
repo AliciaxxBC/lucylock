@@ -1,4 +1,3 @@
-/** "inspect": a worn padlock, from the item menu. "profile": a saved profile. */
 import { PADLOCK_IMAGE } from "@/features/padlock/asset";
 import { cloneDeep } from "lodash-es";
 import { faCheck, faClockRotateLeft, faKey, faLayerGroup, faLock, faNoteSticky, faShieldHalved, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -24,11 +23,12 @@ import { requestCombinationCheck, sendPadlockSync, sendPadlockUpdate, sendRemove
 import { canSetKeyHolderRoleOn, canUseBaseLockOn, getPadlockSettings, hasKeyToPadlock, hasSoleKey, isGroupSyncedWithConfig, isSelfPlaced, isLucyLock, selfSetupEndsAt } from "@/features/padlock/registry";
 import { t } from "@/i18n";
 import { assetDisplayName, findCharacter, itemDisplayName, nickname } from "@/sdk/characters";
-import { confirmDialog, promptDialog } from "@/sdk/ui/dialogs";
+import { confirmDialog } from "@/sdk/ui/dialogs";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/sdk/ui/layout";
 import { checkIcon, el, Screen, TINT, type NavItem } from "@/sdk/ui/screen";
 import { toasts } from "@/sdk/ui/toasts";
-import { modStorage, saveStorage, storageOf } from "@/storage";
+import { modStorage, storageOf } from "@/storage";
+import { askProfileName, playerProfiles, storeProfile } from "@/ui/profiles";
 import { renderMemberNumbersEditor, type MemberNumbersEditor } from "@/ui/components/memberNumbersEditor";
 import { baseLockLabel, formatDateTime, roleLabel } from "@/ui/labels";
 import { SyncSelection, zoneClassNames, type SyncZone, type ZoneStatus } from "@/ui/syncSelection";
@@ -40,13 +40,11 @@ export type PadlockEditorArgs =
     | { mode: "inspect"; group: AssetItemGroup; target: Character }
     | { mode: "profile"; profile: PadlockProfile };
 
-/** The item snapshot is not edited here. */
 type EditableSettings = PadlockConfig & { owner: number };
 
 const tx = (key: string, params?: Record<string, string | number>) => t(`settings.padlock_editor.${key}`, params);
 const combinationTypeLabel = (type: CombinationType) => (type === "password" ? tx("password_placeholder") : tx("pin_placeholder"));
 
-/** "Off", "15 min", "1 h", "1 day"... */
 function penaltyLabel(minutes: number): string {
     if (minutes <= 0) return tx("penalty_off");
     if (minutes % 1440 === 0) return tx("penalty_days", { count: minutes / 1440 });
@@ -56,10 +54,8 @@ function penaltyLabel(minutes: number): string {
 
 interface CanvasRect { x: number; y: number; width: number; height: number }
 
-/** Fallback when the sync page's layout cannot be measured. */
 const DEFAULT_STAGE: CanvasRect = { x: 1430, y: 140, width: 510, height: 830 };
 
-/** In canvas units; null without a canvas. */
 function canvasRectOf(element: HTMLElement): CanvasRect | null {
     const canvas = typeof MainCanvas !== "undefined" ? MainCanvas?.canvas?.getBoundingClientRect() : undefined;
     if (!canvas || canvas.width === 0 || canvas.height === 0) return null;
@@ -70,19 +66,16 @@ function canvasRectOf(element: HTMLElement): CanvasRect | null {
     return { x: (box.left - canvas.left) * sx, y: (box.top - canvas.top) * sy, width: box.width * sx, height: box.height * sy };
 }
 
-/** Fits a character (500 x 1000 units at zoom 1) inside `stage`. */
 function previewIn(stage: CanvasRect): { x: number; y: number; zoom: number } {
     const zoom = Math.min(0.8, (stage.height - 20) / 1000, (stage.width - 10) / 500);
     return { x: stage.x + (stage.width - 500 * zoom) / 2, y: stage.y + 10, zoom };
 }
-/** Source select value for "this padlock's own settings". */
 const CURRENT_SOURCE = "";
 
-/** Off-screen character for the sync zones; reused between openings. */
 let previewCharacter: Character | null = null;
 
 function chip(text: string, tone?: "ok" | "info" | "warn" | "danger" | "accent", glyph?: SVGElement): HTMLElement {
-    const element = el("span", `up-chip${tone ? ` up-chip--${tone}` : ""}`);
+    const element = el("span", `ll-chip${tone ? ` ll-chip--${tone}` : ""}`);
     if (glyph) element.append(glyph);
     element.append(document.createTextNode(text));
     return element;
@@ -108,7 +101,6 @@ export class PadlockEditorScreen extends Screen {
     private readonly settings: EditableSettings;
 
     private readonly unlock = { value: "", correct: false };
-    /** `cleared`: Reset was pressed, so an empty field removes the combination. */
     private readonly lock: { type: CombinationType; value: string; changed: boolean; cleared: boolean };
 
     private pinInputs: HTMLInputElement[] = [];
@@ -116,7 +108,6 @@ export class PadlockEditorScreen extends Screen {
 
     private readonly selection = new SyncSelection<Group>();
     private syncSource: string = CURRENT_SOURCE;
-    /** Measured from the sync page's right column. */
     private preview = previewIn(DEFAULT_STAGE);
 
     constructor(args: PadlockEditorArgs) {
@@ -171,7 +162,6 @@ export class PadlockEditorScreen extends Screen {
         return this.mode === "inspect" && this.group !== null;
     }
 
-    /** Wearer uses strict mode (passwords only, cheat protections always on). */
     private get strictTarget(): boolean {
         return this.isInspect && storageOf(this.target)?.padlock.strict === true;
     }
@@ -180,23 +170,19 @@ export class PadlockEditorScreen extends Screen {
         return this.isInspect && this.target.IsPlayer() && !!this.settings.opaque;
     }
 
-    /** Wearer without a key, end date hidden by a keyholder. */
     private get timerHidden(): boolean {
         return this.isInspect && this.target.IsPlayer() && !!this.settings.hideTimer &&
             !!this.settings.unlockTime && !hasKeyToPadlock(this.group!, Player, Player);
     }
 
-    /** Wearer's self-placed padlock whose setup window is over. */
     private get selfLocked(): boolean {
         return this.isInspect && this.target.IsPlayer() && isSelfPlaced(Player, this.group!) && selfSetupEndsAt(Player, this.group!) === null;
     }
 
-    /** Only whoever placed it can open it. */
     private get soleKey(): boolean {
         return this.isInspect && hasSoleKey(this.target, this.group!);
     }
 
-    /** Only the placer (never the wearer) sets a single key; the wearer's owner can remove it. */
     private get canSetSoleKey(): boolean {
         if (!this.isInspect) return true;
         if (!this.canEdit() || this.target.IsPlayer()) return false;
@@ -204,16 +190,13 @@ export class PadlockEditorScreen extends Screen {
     }
 
     private get acceptsCombination(): boolean {
-        // The wearer cannot open a padlock they put on themselves, not even with its combination.
         return this.isInspect && !this.draft && !!this.settings.combination?.type && !this.selfLocked && !this.soleKey;
     }
 
-    /** Put on during /rdress, not sent yet: the settings go with the changes. */
     private get draft(): boolean {
         return this.isInspect && isPadlockDraft(this.target, this.group!);
     }
 
-    /** /rdress target: changes wait and go with the outfit, from any room. */
     private get remote(): boolean {
         return this.isInspect && isRemoteTarget(this.target);
     }
@@ -224,7 +207,6 @@ export class PadlockEditorScreen extends Screen {
 
     private canEdit(): boolean {
         if (!this.isInspect || this.draft) return true;
-        // Room packets do not reach another room; /rdress sends its own way.
         if (!this.remote && !this.inRoom) return false;
         return this.unlock.correct || hasKeyToPadlock(this.group!, Player, this.target);
     }
@@ -238,8 +220,8 @@ export class PadlockEditorScreen extends Screen {
                 : await requestCombinationCheck(this.target, this.group!, value);
         this.unlock.correct = result === "ok";
         for (const input of inputs) {
-            input.classList.toggle("up-input--valid", this.unlock.correct);
-            input.classList.toggle("up-input--invalid", !this.unlock.correct);
+            input.classList.toggle("ll-input--valid", this.unlock.correct);
+            input.classList.toggle("ll-input--invalid", !this.unlock.correct);
         }
         if (this.unlock.correct) {
             toasts.success({ message: t("toasts.correct_combination"), duration: 3000 });
@@ -297,8 +279,9 @@ export class PadlockEditorScreen extends Screen {
             toasts.error({ message: tx("strict_password_hint", { min: LIMITS.strictPasswordMinLength }), duration: 5000 });
             return;
         }
-        if (!this.isInspect) this.saveProfile();
-        else if (this.remote) queuePadlockUpdate(this.target, this.group!, this.settings, this.buildUpdate());
+        if (!this.isInspect) {
+            if (!this.saveProfile()) return;
+        } else if (this.remote) queuePadlockUpdate(this.target, this.group!, this.settings, this.buildUpdate());
         else if (this.target.IsPlayer()) await this.applyOwnUpdate();
         else sendPadlockUpdate(this.target, this.group!, this.buildUpdate());
         this.exit();
@@ -311,7 +294,7 @@ export class PadlockEditorScreen extends Screen {
         if (changed.length > 0) announceConfigChange(Player);
     }
 
-    private saveProfile(): void {
+    private saveProfile(): boolean {
         this.memberNumbersEditor?.commitPending();
         const { owner: _owner, combination: _combination, ...config } = this.settings;
         const profile: PadlockProfile = {
@@ -319,31 +302,17 @@ export class PadlockEditorScreen extends Screen {
             name: this.profileName!,
             combination: this.lock.value ? { type: this.lock.type, value: this.lock.value } : undefined
         };
-        const profiles = (modStorage.padlock.profiles ??= []);
-        const index = profiles.findIndex((p) => p.name === this.profileName);
-        if (index === -1) profiles.push(profile);
-        else profiles[index] = profile;
-        saveStorage();
+        if (!storeProfile(profile)) return false;
         toasts.success({ message: t("toasts.profile_saved"), duration: 3000 });
+        return true;
     }
 
     private async exportProfile(): Promise<void> {
-        const name = await promptDialog(t("dialogs.name_of_profile"), { maxLength: LIMITS.profileNameMaxLength });
+        const name = await askProfileName();
         if (!name) return;
-        const profileName = name.slice(0, LIMITS.profileNameMaxLength);
-        const profiles = (modStorage.padlock.profiles ??= []);
-        const index = profiles.findIndex((p) => p.name === profileName);
-        if (index !== -1 && !(await confirmDialog(t("dialogs.confirm_profile_overwriting")))) return;
-        if (index === -1 && profiles.length >= LIMITS.profilesMax) return;
-        // Combinations of worn padlocks are hashed: they cannot be exported.
         const { owner: _owner, combination: _combination, ...config } = cloneDeep(this.settings);
-        // A wearer who may not see the end date does not get it through a profile either.
         if (this.timerHidden) delete config.unlockTime;
-        const profile: PadlockProfile = { ...config, name: profileName };
-        if (index === -1) profiles.push(profile);
-        else profiles[index] = profile;
-        saveStorage();
-        toasts.success({ message: t("toasts.profile_saved"), duration: 3000 });
+        if (storeProfile({ ...config, name })) toasts.success({ message: t("toasts.profile_saved"), duration: 3000 });
     }
 
     private async removeWithCombination(): Promise<void> {
@@ -360,7 +329,7 @@ export class PadlockEditorScreen extends Screen {
 
     private kv(parent: HTMLElement, key: string, value: string | Node): void {
         const slot = this.row({ parent, label: key });
-        const valueElement = el("span", "up-form-row__value");
+        const valueElement = el("span", "ll-form-row__value");
         valueElement.append(value);
         slot.append(valueElement);
     }
@@ -399,15 +368,15 @@ export class PadlockEditorScreen extends Screen {
             [!!this.settings.combination?.type && !this.soleKey, tx("unlock_by_code_note")]
         ];
         for (const [on, text] of methods) {
-            const mark = el("span", `up-mark up-mark--${on ? "on" : "off"}`);
+            const mark = el("span", `ll-mark ll-mark--${on ? "on" : "off"}`);
             mark.append(icon(on ? faCheck : faXmark));
-            this.row({ parent: ways, label: text, className: on ? "" : "up-form-row--off" }).append(mark);
+            this.row({ parent: ways, label: text, className: on ? "" : "ll-form-row--off" }).append(mark);
         }
 
         if (this.acceptsCombination) this.unlockSection(page);
 
         const actions = this.section({ parent: page });
-        this.button({ parent: actions, text: tx("save_as_profile"), className: "up-link-row", onClick: () => void this.exportProfile() });
+        this.button({ parent: actions, text: tx("save_as_profile"), className: "ll-link-row", onClick: () => void this.exportProfile() });
     }
 
     private loadOpaquePage(page: HTMLElement): void {
@@ -428,7 +397,6 @@ export class PadlockEditorScreen extends Screen {
         return t("common.on");
     }
 
-    /** One digit per box; the last one entered tries the PIN. */
     private onPinInput(input: HTMLInputElement): void {
         if (input.value === "") return;
         if (!/^\d$/.test(input.value[0])) return void (input.value = "");
@@ -455,12 +423,12 @@ export class PadlockEditorScreen extends Screen {
             });
         } else {
             this.listen(window, "keydown", (event) => this.onPinKeyDown(event));
-            const row = this.container({ parent: section, className: "up-pin" });
+            const row = this.container({ parent: section, className: "ll-pin" });
             this.pinInputs = [];
             for (let i = 0; i < LIMITS.pinLength; i++) {
                 const input = this.input({
                     parent: row,
-                    className: "up-input--pin",
+                    className: "ll-input--pin",
                     value: this.unlock.value[i] ?? "",
                     maxLength: 1,
                     inputMode: "numeric",
@@ -514,7 +482,7 @@ export class PadlockEditorScreen extends Screen {
                 }
             }
         });
-        const row = this.container({ parent: combinationSection, className: "up-row", style: { flexWrap: "nowrap" } });
+        const row = this.container({ parent: combinationSection, className: "ll-row", style: { flexWrap: "nowrap" } });
         const combination = this.input({
             parent: row,
             placeholder: this.settings.combination?.type ? tx("combination_keep_placeholder") : tx("combination_placeholder"),
@@ -523,7 +491,6 @@ export class PadlockEditorScreen extends Screen {
             onInput: () => {
                 if (this.lock.type === "pin") combination.value = combination.value.replace(/\D/g, "");
                 this.lock.value = combination.value;
-                // A worn padlock keeps its combination when the field is left empty; only Reset removes it.
                 this.lock.changed = combination.value !== "" || this.lock.cleared || !this.isInspect;
             }
         });
@@ -564,7 +531,7 @@ export class PadlockEditorScreen extends Screen {
             const date = new Date(iso);
             return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
         };
-        const timerRow = this.container({ parent: timerSection, className: "up-row", style: { flexWrap: "nowrap" } });
+        const timerRow = this.container({ parent: timerSection, className: "ll-row", style: { flexWrap: "nowrap" } });
         const unlockTime = this.input({
             parent: timerRow,
             type: "datetime-local",
@@ -586,7 +553,7 @@ export class PadlockEditorScreen extends Screen {
 
         const HOUR = 3_600_000;
         const steps: [string, number][] = [["timer_minus_day", -24 * HOUR], ["timer_minus_hour", -HOUR], ["timer_plus_hour", HOUR], ["timer_plus_day", 24 * HOUR]];
-        const stepRow = this.container({ parent: timerSection, className: "up-row" });
+        const stepRow = this.container({ parent: timerSection, className: "ll-row" });
         for (const [label, delta] of steps) {
             this.button({
                 parent: stepRow, text: tx(label), variant: "ghost",
@@ -680,7 +647,6 @@ export class PadlockEditorScreen extends Screen {
             parent: page, title: tx("member_numbers"), description: tx("member_numbers_description")
         });
         const container = this.container({ parent: membersSection });
-        // The base lock above decides whether member numbers are allowed.
         mountMembers = () => {
             this.memberNumbersEditor = renderMemberNumbersEditor(container, {
                 getNumbers: () => this.settings.memberNumbers ?? [],
@@ -692,7 +658,6 @@ export class PadlockEditorScreen extends Screen {
             });
         };
         mountMembers();
-        // A single key replaces roles and member numbers.
         const others = [roleSection, membersSection].map((body) => body.parentElement!);
         this.onRefresh(() => {
             const display = this.settings.soleKey ? "none" : "";
@@ -703,7 +668,7 @@ export class PadlockEditorScreen extends Screen {
     private loadNotePage(page: HTMLElement): void {
         this.pageHead(page, tx("tabs.note"));
         const section = this.section({ parent: page, description: tx("note_description") });
-        const counter = el("span", "up-chip");
+        const counter = el("span", "ll-chip");
         const updateCounter = () => {
             counter.textContent = `${(this.settings.note ?? "").length} / ${LIMITS.noteMaxLength}`;
         };
@@ -721,7 +686,7 @@ export class PadlockEditorScreen extends Screen {
             }
         });
         updateCounter();
-        const row = this.container({ parent: section, className: "up-row up-row--end" });
+        const row = this.container({ parent: section, className: "ll-row ll-row--end" });
         row.append(counter);
     }
 
@@ -772,7 +737,6 @@ export class PadlockEditorScreen extends Screen {
             isDisabled: () => !this.canEdit()
         });
         const customSlot = this.row({ parent: penalty, label: tx("penalty_custom_label") });
-        // row() returns the control slot: hide the whole row, label included.
         const customRow = customSlot.parentElement!;
         customRow.style.display = custom ? "" : "none";
         const customInput = this.input({
@@ -818,25 +782,24 @@ export class PadlockEditorScreen extends Screen {
     private loadLogPage(page: HTMLElement): void {
         this.pageHead(page, tx("tabs.log"), tx("log_description"));
         const section = this.section({ parent: page });
-        const list = this.container({ parent: section, className: "up-event-log" });
-        const pager = this.container({ parent: section, className: "up-row up-row--end" });
+        const list = this.container({ parent: section, className: "ll-event-log" });
+        const pager = this.container({ parent: section, className: "ll-row ll-row--end" });
         const PER_PAGE = 10;
         let current = 0;
         const render = (events: readonly PadlockEvent[] | null) => {
             list.replaceChildren();
             pager.replaceChildren();
             if (events === null || events.length === 0) {
-                list.append(el("div", "up-empty", events === null ? tx("log_unavailable") : tx("log_empty")));
+                list.append(el("div", "ll-empty", events === null ? tx("log_unavailable") : tx("log_empty")));
                 return;
             }
-            // Newest first.
             const newest = [...events].reverse();
             const pages = Math.ceil(newest.length / PER_PAGE);
             current = Math.min(current, pages - 1);
             for (const event of newest.slice(current * PER_PAGE, (current + 1) * PER_PAGE)) list.append(this.renderEvent(event));
             if (pages <= 1) return;
             const step = (label: string, target: number) => {
-                const button = el("button", "up-button up-button--ghost", label);
+                const button = el("button", "ll-button ll-button--ghost", label);
                 button.type = "button";
                 button.disabled = target < 0 || target >= pages;
                 button.addEventListener("click", () => {
@@ -848,7 +811,7 @@ export class PadlockEditorScreen extends Screen {
             };
             pager.append(
                 step(tx("log_previous"), current - 1),
-                el("span", "up-text up-text--small", tx("log_page", { current: current + 1, total: pages })),
+                el("span", "ll-text ll-text--small", tx("log_page", { current: current + 1, total: pages })),
                 step(tx("log_next"), current + 1)
             );
         };
@@ -856,16 +819,15 @@ export class PadlockEditorScreen extends Screen {
             render(playerEventLog());
             return;
         }
-        list.append(el("div", "up-empty", tx("log_loading")));
+        list.append(el("div", "ll-empty", tx("log_loading")));
         const log = this.isInspect && hasRemoteSync(this.target) ? fetchRemoteEventLog(this.target) : fetchEventLog(this.target);
         void log.then((events) => {
             if (list.isConnected) render(events);
         });
     }
 
-    /** Text nodes only: the log comes from another player. */
     private renderEvent(event: PadlockEvent): HTMLElement {
-        const row = el("div", "up-event-log__row");
+        const row = el("div", "ll-event-log__row");
         const parts = [tx(`log_kinds.${event.kind}`)];
         if (event.group) {
             const group = AssetGroupGet(this.target.AssetFamily, event.group as AssetGroupName);
@@ -879,22 +841,20 @@ export class PadlockEditorScreen extends Screen {
             const fields = (event.detail ?? "").split(",").filter(isConfigField);
             if (fields.length > 0) parts.push(fields.map((field) => tx(FIELD_LABELS[field])).join(", "));
         } else if (event.detail) {
-            // `detail` is the technical asset name: show the display name.
             parts.push(assetDisplayName(event.group, event.detail, this.target.AssetFamily));
         }
-        row.append(el("span", "up-event-log__time", formatDateTime(event.t)), el("span", "", parts.join(" · ")));
+        row.append(el("span", "ll-event-log__time", formatDateTime(event.t)), el("span", "", parts.join(" · ")));
         if (event.kind === "bypass_blocked" || event.kind === "clock_changed" || event.kind === "combination_lockout") {
-            row.classList.add("up-event-log__row--warning");
+            row.classList.add("ll-event-log__row--warning");
         }
         return row;
     }
 
     private get syncProfile(): PadlockProfile | null {
         if (this.syncSource === CURRENT_SOURCE) return null;
-        return modStorage.padlock.profiles?.find((p) => p.name === this.syncSource) ?? null;
+        return playerProfiles().find((p) => p.name === this.syncSource) ?? null;
     }
 
-    /** Without secrets. */
     private syncConfig(): PadlockConfig {
         const profile = this.syncProfile;
         if (profile) {
@@ -949,7 +909,6 @@ export class PadlockEditorScreen extends Screen {
         } else if (!profile && this.lock.changed) {
             update.combinationToLock = { type: this.lock.type, value: this.lock.value };
         }
-        // "This padlock's settings" keeps this padlock's existing combination.
         const inheritFrom = !profile ? this.group! : undefined;
         const groups = this.selection.values();
         if (this.target.IsPlayer()) {
@@ -963,20 +922,20 @@ export class PadlockEditorScreen extends Screen {
 
     private loadSyncPage(page: HTMLElement): void {
         const preview = previewCharacter!;
-        page.classList.add("up-main--fill");
-        this.onDispose(() => page.classList.remove("up-main--fill"));
+        page.classList.add("ll-main--fill");
+        this.onDispose(() => page.classList.remove("ll-main--fill"));
         this.pageHead(page, tx("tabs.syncing"), tx("sync_source_description"));
-        const layout = this.container({ parent: page, className: "up-sync" });
-        const left = this.container({ parent: layout, className: "up-sync__side" });
-        const stageColumn = this.container({ parent: layout }); // the character is drawn on the canvas behind this column
+        const layout = this.container({ parent: page, className: "ll-sync" });
+        const left = this.container({ parent: layout, className: "ll-sync__side" });
+        const stageColumn = this.container({ parent: layout });
 
         const source = this.section({ parent: left });
         this.select({
             parent: this.row({ parent: source, label: tx("sync_source") }),
-            className: "up-popup",
+            className: "ll-popup",
             options: [
                 { value: CURRENT_SOURCE, label: tx("current_config_description") },
-                ...(modStorage.padlock.profiles ?? []).map((profile) => ({ value: profile.name, label: profile.name }))
+                ...this.profileOptions()
             ],
             value: this.syncSource,
             onChange: (value) => {
@@ -985,15 +944,15 @@ export class PadlockEditorScreen extends Screen {
             }
         });
 
-        const selectAll = el("button", "up-button up-button--ghost", tx("select_all"));
-        const selectNone = el("button", "up-button up-button--ghost", tx("select_none"));
+        const selectAll = el("button", "ll-button ll-button--ghost", tx("select_all"));
+        const selectNone = el("button", "ll-button ll-button--ghost", tx("select_none"));
         for (const button of [selectAll, selectNone]) button.type = "button";
         const zonesSection = this.section({
-            parent: left, className: "up-sync__zones",
+            parent: left, className: "ll-sync__zones",
             title: tx("sync_zones"), description: tx("sync_hint"), aside: [selectAll, selectNone]
         });
-        const list = this.container({ parent: zonesSection, className: "up-sync__list" });
-        const legend = this.container({ parent: zonesSection, className: "up-legend" });
+        const list = this.container({ parent: zonesSection, className: "ll-sync__list" });
+        const legend = this.container({ parent: zonesSection, className: "ll-legend" });
         const legendItems: [string, string[]][] = [
             [tx("legend_available"), zoneClassNames("available", false, false)],
             [tx("legend_selected"), zoneClassNames("available", true, false)],
@@ -1001,13 +960,13 @@ export class PadlockEditorScreen extends Screen {
             [tx("legend_limited"), zoneClassNames("limited", false, false)]
         ];
         for (const [label, classes] of legendItems) {
-            const item = el("span", "up-legend__item");
-            const swatch = el("span", [...classes, "up-legend__swatch"].join(" "));
+            const item = el("span", "ll-legend__item");
+            const swatch = el("span", [...classes, "ll-legend__swatch"].join(" "));
             item.append(swatch, document.createTextNode(label));
             legend.append(item);
         }
         const syncButton = this.button({
-            parent: left, variant: "primary", className: "up-button--wide",
+            parent: left, variant: "primary", className: "ll-button--wide",
             text: this.syncButtonLabel(),
             disabled: () => this.selection.size === 0,
             onClick: () => void this.syncSelectedZones()
@@ -1015,7 +974,7 @@ export class PadlockEditorScreen extends Screen {
 
         const stage = canvasRectOf(stageColumn) ?? DEFAULT_STAGE;
         this.preview = previewIn(stage);
-        this.container({ ...stage, className: "up-stage" });
+        this.container({ ...stage, className: "ll-stage" });
         const at = this.preview;
 
         const groups = this.padlockGroups();
@@ -1031,17 +990,17 @@ export class PadlockEditorScreen extends Screen {
             render();
         };
         const hover = (group: Group, on: boolean) => {
-            rows.get(group)?.classList.toggle("up-zone-row--hover", on);
-            for (const overlay of overlays.get(group) ?? []) overlay.classList.toggle("up-zone--hover", on);
+            rows.get(group)?.classList.toggle("ll-zone-row--hover", on);
+            for (const overlay of overlays.get(group) ?? []) overlay.classList.toggle("ll-zone--hover", on);
         };
 
         for (const group of groups) {
-            const row = el("button", "up-zone-row");
+            const row = el("button", "ll-zone-row");
             row.type = "button";
-            const tick = el("span", "up-zone-row__tick");
+            const tick = el("span", "ll-zone-row__tick");
             tick.append(checkIcon());
-            const status = el("span", "up-chip");
-            row.append(tick, el("span", "up-zone-row__name", group.Description), status);
+            const status = el("span", "ll-chip");
+            row.append(tick, el("span", "ll-zone-row__name", group.Description), status);
             if (group.Name === this.group) row.append(chip(tx("zone_current"), "accent"));
             row.addEventListener("click", () => toggle(group.Name));
             row.addEventListener("mouseenter", () => hover(group.Name, true));
@@ -1054,14 +1013,14 @@ export class PadlockEditorScreen extends Screen {
                 DialogGetCharacterZone(preview, zone, at.x, at.y, at.zoom, preview.HeightRatio));
             overlays.set(group.Name, rects.map(([x, y, width, height]) => {
                 const overlay = this.button({ x, y, width, height, fontSize: 2.2, tooltip: { text: group.Description, side: "left" } });
-                overlay.className = "up-el up-zone";
+                overlay.className = "ll-el ll-zone";
                 overlay.addEventListener("click", () => toggle(group.Name));
                 overlay.addEventListener("mouseenter", () => hover(group.Name, true));
                 overlay.addEventListener("mouseleave", () => hover(group.Name, false));
                 return overlay;
             }));
         }
-        if (groups.length === 0) list.append(el("div", "up-empty", tx("sync_nothing")));
+        if (groups.length === 0) list.append(el("div", "ll-empty", tx("sync_nothing")));
 
         const statusLabel: Record<ZoneStatus, [string, "info" | "danger" | undefined]> = {
             available: [tx("zone_available"), undefined],
@@ -1073,20 +1032,19 @@ export class PadlockEditorScreen extends Screen {
                 const selected = this.selection.has(zone.group);
                 const current = zone.group === this.group;
                 const row = rows.get(zone.group)!;
-                row.classList.toggle("up-zone-row--selected", selected);
+                row.classList.toggle("ll-zone-row--selected", selected);
                 row.disabled = zone.status === "limited" && !selected;
                 row.setAttribute("aria-pressed", String(selected));
                 const [label, tone] = statusLabel[zone.status];
                 const status = statusChip.get(zone.group)!;
-                // Copying this padlock's own settings onto itself changes nothing worth a status.
                 status.textContent = current && this.syncSource === CURRENT_SOURCE && zone.status !== "limited" ? "" : label;
-                status.className = `up-chip up-chip--${tone}`;
+                status.className = `ll-chip ll-chip--${tone}`;
                 for (const overlay of overlays.get(zone.group) ?? []) {
-                    const hovered = overlay.classList.contains("up-zone--hover");
-                    overlay.className = ["up-el", ...zoneClassNames(zone.status, selected, current), ...(hovered ? ["up-zone--hover"] : [])].join(" ");
+                    const hovered = overlay.classList.contains("ll-zone--hover");
+                    overlay.className = ["ll-el", ...zoneClassNames(zone.status, selected, current), ...(hovered ? ["ll-zone--hover"] : [])].join(" ");
                 }
             }
-            const label = syncButton.querySelector(".up-button__label");
+            const label = syncButton.querySelector(".ll-button__label");
             if (label) label.textContent = this.syncButtonLabel();
         };
         const refresh = () => {
@@ -1104,6 +1062,13 @@ export class PadlockEditorScreen extends Screen {
             render();
         });
         refresh();
+    }
+
+    private profileOptions(): { value: string; label: string; group: string; disabled?: boolean }[] {
+        const group = t("settings.profiles.name");
+        const profiles = playerProfiles();
+        if (profiles.length === 0) return [{ value: "\0none", label: tx("sync_no_profiles"), group, disabled: true }];
+        return profiles.map((profile) => ({ value: profile.name, label: profile.name, group }));
     }
 
     private syncButtonLabel(): string {
@@ -1128,7 +1093,6 @@ export class PadlockEditorScreen extends Screen {
 
         const items: (NavItem & { footer: boolean })[] = [];
         if (this.opaque) {
-            // Nothing else is reachable: no settings, log, sync or "save as profile".
             this.nav({ items: [{ label: tx("tabs.general"), icon: icon(faLock), tint: TINT.bronze, load: (page) => this.loadOpaquePage(page) }] });
             return;
         }
@@ -1146,7 +1110,6 @@ export class PadlockEditorScreen extends Screen {
             { label: tx("tabs.note"), icon: icon(faNoteSticky), tint: TINT.yellow, footer: true, load: (page) => this.loadNotePage(page) },
             { label: tx("tabs.advanced"), icon: icon(faShieldHalved), tint: TINT.red, footer: true, load: (page) => this.loadProtectionPage(page) }
         );
-        // During /rdress both go through it; an older wearer's mod only answers through the room.
         const remoteSync = this.isInspect && hasRemoteSync(this.target);
         if (this.isInspect && (this.inRoom || remoteSync)) {
             items.push({ label: tx("tabs.log"), icon: icon(faClockRotateLeft), tint: TINT.gray, footer: false, load: (page) => this.loadLogPage(page) });
@@ -1158,8 +1121,8 @@ export class PadlockEditorScreen extends Screen {
             });
         }
 
-        const footer = el("div", "up-footer");
-        const note = el("span", "up-footer__note");
+        const footer = el("div", "ll-footer");
+        const note = el("span", "ll-footer__note");
         footer.append(note);
         const { column } = this.nav({
             items,
