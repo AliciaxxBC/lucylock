@@ -6,7 +6,8 @@
         "profile_saved": "In deinen Profilen gespeichert",
         "combination_reset": "Kombination entfernt",
         "timer_reset": "Timer gelöscht",
-        "profile_applied": "Profil angewendet"
+        "profile_applied": "Profil angewendet",
+        "profiles_full": "Du hast schon $max Profile"
     },
     "dialogs": {
         "confirm_config_deleting": "Willst du dieses Profil wirklich löschen? Danach gibt es kein Zurück",
@@ -73,7 +74,10 @@
             "description": "Gespeicherte Schloss-Einstellungen. Anwenden über die Sync-Seite eines Schlosses.",
             "edit": "Bearbeiten",
             "member_count_one": "1 Mitgliedsnummer",
-            "member_count": "$count Mitgliedsnummern"
+            "member_count": "$count Mitgliedsnummern",
+            "new_profile": "Neues Profil",
+            "rename": "Umbenennen",
+            "duplicate": "Duplizieren"
         },
         "remote_control": {
             "name": "Fernkleiderschrank",
@@ -253,7 +257,8 @@
             "log_page": "Seite $current von $total",
             "online_timer_label": "Nur während online",
             "online_timer_description": "Offline-Zeit zählt nicht. Nur wenn du online bist.",
-            "remove_on_timer_label": "Gegenstand abnehmen, wenn der Timer abläuft"
+            "remove_on_timer_label": "Gegenstand abnehmen, wenn der Timer abläuft",
+            "sync_no_profiles": "Kein Profil gespeichert"
         },
         "main": {
             "show_room_indicator": "Lucy-Padlock-Symbol über Spielern anzeigen",
@@ -293,7 +298,10 @@
         "relock_all": "Alle neu sperren ($count)",
         "relock_items": "Gegenstände",
         "relock_all_sent": "$count Sperranfragen gesendet. Warte ein paar Sekunden.",
-        "relock_nothing": "Nichts neu zu sperren."
+        "relock_nothing": "Nichts neu zu sperren.",
+        "strict_removed": "Der strenge Modus von $name wurde ohne dich aufgehoben.",
+        "strict_mod_off": "$name ist im strengen Modus, aber das Addon ist aus.",
+        "auto_relocked": "$name: $count Items neu gesperrt."
     },
     "bc_status": {
         "locked_self": "Mit einem Lucy Lock verschlossen, schau nur, wie hilflos du jetzt bist :3",
@@ -305,7 +313,9 @@
         "usage": "/lucydlock (Mitgliedsnummer oder Name)",
         "not_found": "Ziel ist nicht im Raum oder offline.",
         "not_allowed": "Du hast keine Berechtigung für diesen Befehl.",
-        "nothing": "Kein Item zum Abschließen. Vielleicht erst mal fesseln?"
+        "nothing": "Kein Item zum Abschließen. Vielleicht erst mal fesseln?",
+        "swap": "Deine Schlösser in Divine Padlocks umwandeln ($count)",
+        "swap_description": "Besitzer-, Liebhaber- und Herrinnenschlösser von dir. Gleiche Schlüsselhalter."
     },
     "strict_control": {
         "usage": "/lucystrict (Mitgliedsnummer) on | off | lock | unlock | permanent | unpermanent",
@@ -442,7 +452,8 @@
         "sole_key_given": "$name gibt $holder den einzigen Schlüssel, jetzt ist $name $holder völlig ausgeliefert :3",
         "wrong_combination": "Tollpatschig gibt $name eine falsche Kombination ein: +$minutes Min. obendrauf",
         "escape": "Dummerchen $name glaubt, dem Schloss entkommen zu können: +$minutes Min. obendrauf",
-        "combination_unlock": "$name entsperrt $items von $wearer, wie fühlt sich die Freiheit an?"
+        "combination_unlock": "$name entsperrt $items von $wearer, wie fühlt sich die Freiheit an?",
+        "dlock_swap": "$name wandelt $count Schlösser an $target in Divine Padlocks um"
     },
     "anti_deaf": {
         "title": "Anti-Taubheit",
@@ -455,5 +466,21 @@
         "changed_on": "$name hat deine Anti-Taubheit erlaubt.",
         "done": "Erledigt.",
         "description": "Solange d-gesperrte Kopfhörer taub machen, außer der BCX-Regel \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti-Garble",
+        "block": "Anti-Garble sperren",
+        "request_off": "$name will dein Anti-Garble sperren.",
+        "changed_off": "$name hat dein Anti-Garble gesperrt.",
+        "changed_on": "$name hat dein Anti-Garble erlaubt.",
+        "description": "Solange ein d-gesperrter Knebel dich verzerrt, lesen andere nur die verzerrten Worte."
+    },
+    "block_bcx": {
+        "title": "BCX sperren",
+        "block": "BCX sperren",
+        "request_off": "$name möchte deine BCX-Einstellungen sperren.",
+        "changed_off": "$name hat deine BCX-Einstellungen gesperrt.",
+        "changed_on": "$name hat deine BCX-Einstellungen erlaubt.",
+        "description": "Globale BCX-Einstellungen, Module und Datenlöschung sind ausgegraut."
     }
 }

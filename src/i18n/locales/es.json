@@ -6,7 +6,8 @@
         "profile_saved": "Guardado en tus perfiles",
         "combination_reset": "Combinación eliminada",
         "timer_reset": "Temporizador borrado",
-        "profile_applied": "Perfil aplicado"
+        "profile_applied": "Perfil aplicado",
+        "profiles_full": "Ya tienes $max perfiles"
     },
     "dialogs": {
         "confirm_config_deleting": "¿Seguro que quieres borrar este perfil? No se puede deshacer",
@@ -73,7 +74,10 @@
             "description": "Ajustes de candado guardados. Aplícalos desde la página Sincronizar de un candado.",
             "edit": "Editar",
             "member_count_one": "1 número de miembro",
-            "member_count": "$count números de miembro"
+            "member_count": "$count números de miembro",
+            "new_profile": "Nuevo perfil",
+            "rename": "Renombrar",
+            "duplicate": "Duplicar"
         },
         "remote_control": {
             "name": "Armario remoto",
@@ -253,7 +257,8 @@
             "log_page": "Página $current de $total",
             "online_timer_label": "Solo con conexión",
             "online_timer_description": "El tiempo sin conexión no cuenta. Solo cuando estás en línea.",
-            "remove_on_timer_label": "Quitar el objeto cuando acabe el temporizador"
+            "remove_on_timer_label": "Quitar el objeto cuando acabe el temporizador",
+            "sync_no_profiles": "Ningún perfil guardado"
         },
         "main": {
             "show_room_indicator": "Mostrar el icono de Lucy Lock sobre los jugadores",
@@ -293,7 +298,10 @@
         "relock_all": "Volver a bloquear todo ($count)",
         "relock_items": "Objetos",
         "relock_all_sent": "$count solicitudes de bloqueo enviadas. Espera unos segundos.",
-        "relock_nothing": "Nada que volver a bloquear."
+        "relock_nothing": "Nada que volver a bloquear.",
+        "strict_removed": "El modo estricto de $name se quitó sin ti.",
+        "strict_mod_off": "$name está en modo estricto, pero su addon está desactivado.",
+        "auto_relocked": "$name: $count objetos bloqueados de nuevo."
     },
     "bc_status": {
         "locked_self": "Cerrado con un Lucy Lock, mírate, ya no puedes hacer nada :3",
@@ -305,7 +313,9 @@
         "usage": "/lucydlock (número o nombre)",
         "not_found": "El objetivo no está en la sala o está desconectado.",
         "not_allowed": "No tienes permiso para usar este comando.",
-        "nothing": "No hay ningún objeto que cerrar. ¿Primero unas cuerdas, quizás?"
+        "nothing": "No hay ningún objeto que cerrar. ¿Primero unas cuerdas, quizás?",
+        "swap": "Cambiar tus candados por Divine Padlocks ($count)",
+        "swap_description": "Candados de dueño, de amantes y de Ama puestos por ti. Mismos portadores de llave."
     },
     "strict_control": {
         "usage": "/lucystrict (número) on | off | lock | unlock | permanent | unpermanent",
@@ -442,7 +452,8 @@
         "sole_key_given": "$name le da a $holder la única llave, ahora $name está totalmente a merced de $holder :3",
         "wrong_combination": "¡Qué torpeza! $name introduce una combinación incorrecta: +$minutes min de regalo",
         "escape": "Pobre $name, cree que puede escapar del candado: +$minutes min de regalo",
-        "combination_unlock": "$name desbloquea $items de $wearer, ¿qué tal sienta la libertad?"
+        "combination_unlock": "$name desbloquea $items de $wearer, ¿qué tal sienta la libertad?",
+        "dlock_swap": "$name cambia $count candados de $target por Divine Padlocks"
     },
     "anti_deaf": {
         "title": "Anti sordera",
@@ -455,5 +466,21 @@
         "changed_on": "$name permitió tu anti sordera.",
         "done": "Hecho.",
         "description": "Mientras unos auriculares con d-lock ensordecen, salvo la regla de BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Bloquear anti garble",
+        "request_off": "$name quiere bloquear tu anti garble.",
+        "changed_off": "$name bloqueó tu anti garble.",
+        "changed_on": "$name permitió tu anti garble.",
+        "description": "Mientras una mordaza con d-lock te distorsiona, los demás solo leen las palabras distorsionadas."
+    },
+    "block_bcx": {
+        "title": "Bloquear BCX",
+        "block": "Bloquear BCX",
+        "request_off": "$name quiere bloquear tus ajustes de BCX.",
+        "changed_off": "$name bloqueó tus ajustes de BCX.",
+        "changed_on": "$name permitió tus ajustes de BCX.",
+        "description": "Los ajustes globales, los módulos y el borrado de datos de BCX quedan en gris."
     }
 }
