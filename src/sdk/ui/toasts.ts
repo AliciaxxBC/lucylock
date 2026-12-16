@@ -9,7 +9,7 @@ export interface ToastOptions {
     duration?: number
 }
 
-const CONTAINER_ID = "up-toasts";
+const CONTAINER_ID = "ll-toasts";
 const open = new Map<string, HTMLElement>();
 
 function container(): HTMLElement {
@@ -17,7 +17,7 @@ function container(): HTMLElement {
     if (!element) {
         element = document.createElement("div");
         element.id = CONTAINER_ID;
-        element.className = "up-toasts";
+        element.className = "ll-toasts";
         element.setAttribute("role", "status");
         element.setAttribute("aria-live", "polite");
         document.body.append(element);
@@ -33,21 +33,21 @@ function dismiss(id: string): void {
 function show(kind: ToastKind | "spinner", options: Omit<ToastOptions, "duration">, duration: number | null): string {
     const id = randomId();
     const toast = document.createElement("div");
-    toast.className = `up-toast up-toast--${kind}`;
+    toast.className = `ll-toast ll-toast--${kind}`;
     if (kind === "spinner") {
         const spinner = document.createElement("div");
-        spinner.className = "up-toast__spinner";
+        spinner.className = "ll-toast__spinner";
         toast.append(spinner);
     }
     const content = document.createElement("div");
     if (options.title) {
         const title = document.createElement("p");
-        title.className = "up-toast__title";
+        title.className = "ll-toast__title";
         title.textContent = options.title;
         content.append(title);
     }
     const message = document.createElement("p");
-    message.className = "up-toast__message";
+    message.className = "ll-toast__message";
     message.textContent = options.message;
     content.append(message);
     toast.append(content);
