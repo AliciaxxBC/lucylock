@@ -233,7 +233,7 @@ function relockAll(memberNumber: number, padlocks: { group: Group; padlock: Ledg
 function actionButton(text: string, primary: boolean, onClick: () => void): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = primary ? "up-button up-button--primary up-local__action" : "up-button up-local__action";
+    button.className = primary ? "ll-button ll-button--primary ll-local__action" : "ll-button ll-local__action";
     button.textContent = text;
     button.addEventListener("click", onClick);
     return button;
@@ -276,7 +276,7 @@ function withdrawModAlert(memberNumber: number): void {
     const alert = modAlerts.get(memberNumber);
     if (!alert) return;
     modAlerts.delete(memberNumber);
-    alert.closest(".up-local")?.remove();
+    alert.closest(".ll-local")?.remove();
     alerted.delete(`${memberNumber}:mod`);
 }
 
