@@ -6,7 +6,8 @@
         "profile_saved": "Zapisano w twoich profilach",
         "combination_reset": "Kombinacja usunięta",
         "timer_reset": "Timer wyczyszczony",
-        "profile_applied": "Profil zastosowany"
+        "profile_applied": "Profil zastosowany",
+        "profiles_full": "Masz już $max profili"
     },
     "dialogs": {
         "confirm_config_deleting": "Na pewno chcesz usunąć ten profil? Potem nie da się tego cofnąć",
@@ -73,7 +74,10 @@
             "description": "Zapisane ustawienia kłódek. Zastosuj je na stronie Synchronizacja kłódki.",
             "edit": "Edytuj",
             "member_count_one": "1 numer członkowski",
-            "member_count": "Numery członkowskie: $count"
+            "member_count": "Numery członkowskie: $count",
+            "new_profile": "Nowy profil",
+            "rename": "Zmień nazwę",
+            "duplicate": "Duplikuj"
         },
         "remote_control": {
             "name": "Zdalna garderoba",
@@ -253,7 +257,8 @@
             "log_page": "Strona $current z $total",
             "online_timer_label": "Tylko online",
             "online_timer_description": "Czas offline się nie liczy. Tylko gdy jesteś online.",
-            "remove_on_timer_label": "Zdejmij przedmiot, gdy timer się skończy"
+            "remove_on_timer_label": "Zdejmij przedmiot, gdy timer się skończy",
+            "sync_no_profiles": "Brak zapisanych profili"
         },
         "main": {
             "show_room_indicator": "Pokazuj ikonę Lucy Lock nad graczami",
@@ -293,7 +298,10 @@
         "relock_all": "Zablokuj wszystko ponownie ($count)",
         "relock_items": "Przedmioty",
         "relock_all_sent": "Wysłano $count próśb o blokadę. Poczekaj kilka sekund.",
-        "relock_nothing": "Nie ma czego blokować."
+        "relock_nothing": "Nie ma czego blokować.",
+        "strict_removed": "Tryb surowy $name został zdjęty bez ciebie.",
+        "strict_mod_off": "$name jest w trybie surowym, ale dodatek jest wyłączony.",
+        "auto_relocked": "$name: ponownie zablokowano $count przedmiotów."
     },
     "bc_status": {
         "locked_self": "Zamknięte na Lucy Lock, zobacz, teraz nic nie możesz zrobić :3",
@@ -305,7 +313,9 @@
         "usage": "/lucydlock (numer lub imię)",
         "not_found": "Celu nie ma w pokoju albo jest offline.",
         "not_allowed": "Nie masz uprawnień do tej komendy.",
-        "nothing": "Nie ma żadnego przedmiotu do zamknięcia. Może najpierw jakieś więzy?"
+        "nothing": "Nie ma żadnego przedmiotu do zamknięcia. Może najpierw jakieś więzy?",
+        "swap": "Zamień swoje zamki na Divine Padlocki ($count)",
+        "swap_description": "Kłódki właściciela, kochanków i Pani założone przez ciebie. Ci sami posiadacze klucza."
     },
     "strict_control": {
         "usage": "/lucystrict (numer) on | off | lock | unlock | permanent | unpermanent",
@@ -442,7 +452,8 @@
         "sole_key_given": "$name daje $holder jedyny klucz, teraz $name jest całkowicie na łasce $holder :3",
         "wrong_combination": "Gapa $name wpisuje złą kombinację: +$minutes min kary",
         "escape": "Głuptas $name myśli, że wymknie się kłódce: +$minutes min kary",
-        "combination_unlock": "$name odblokowuje $items ($wearer), jak smakuje wolność?"
+        "combination_unlock": "$name odblokowuje $items ($wearer), jak smakuje wolność?",
+        "dlock_swap": "$name zamienia zamki na $target na Divine Padlocki ($count)"
     },
     "anti_deaf": {
         "title": "Anty głuchota",
@@ -455,5 +466,21 @@
         "changed_on": "$name zezwolił(a) na twoją anty głuchotę.",
         "done": "Gotowe.",
         "description": "Gdy słuchawki z d-lockiem ogłuszają, poza regułą BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Blokuj anti garble",
+        "request_off": "$name chce zablokować twój anti garble.",
+        "changed_off": "$name zablokował(a) twój anti garble.",
+        "changed_on": "$name zezwolił(a) na twój anti garble.",
+        "description": "Gdy knebel z d-lockiem zniekształca twoją mowę, inni czytają tylko zniekształcone słowa."
+    },
+    "block_bcx": {
+        "title": "Zablokuj BCX",
+        "block": "Zablokuj BCX",
+        "request_off": "$name chce zablokować twoje ustawienia BCX.",
+        "changed_off": "$name zablokował(a) twoje ustawienia BCX.",
+        "changed_on": "$name zezwolił(a) na twoje ustawienia BCX.",
+        "description": "Globalne ustawienia, moduły i czyszczenie danych BCX są wyszarzone."
     }
 }

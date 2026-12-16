@@ -6,7 +6,8 @@
         "profile_saved": "Salvo nos seus perfis",
         "combination_reset": "Combinação removida",
         "timer_reset": "Timer apagado",
-        "profile_applied": "Perfil aplicado"
+        "profile_applied": "Perfil aplicado",
+        "profiles_full": "Você já tem $max perfis"
     },
     "dialogs": {
         "confirm_config_deleting": "Tem certeza de que quer apagar este perfil? Depois não dá pra desfazer",
@@ -73,7 +74,10 @@
             "description": "Configurações de cadeado salvas. Aplique pela página Sincronizar de um cadeado.",
             "edit": "Editar",
             "member_count_one": "1 número de membro",
-            "member_count": "$count números de membro"
+            "member_count": "$count números de membro",
+            "new_profile": "Novo perfil",
+            "rename": "Renomear",
+            "duplicate": "Duplicar"
         },
         "remote_control": {
             "name": "Guarda-roupa remoto",
@@ -253,7 +257,8 @@
             "log_page": "Página $current de $total",
             "online_timer_label": "Só enquanto online",
             "online_timer_description": "O tempo offline não conta. Só quando você está online.",
-            "remove_on_timer_label": "Tirar o item quando o timer acabar"
+            "remove_on_timer_label": "Tirar o item quando o timer acabar",
+            "sync_no_profiles": "Nenhum perfil salvo"
         },
         "main": {
             "show_room_indicator": "Mostrar o ícone do Lucy Lock acima dos jogadores",
@@ -293,7 +298,10 @@
         "relock_all": "Trancar tudo de novo ($count)",
         "relock_items": "Itens",
         "relock_all_sent": "$count pedidos de tranca enviados. Espera uns segundos.",
-        "relock_nothing": "Nada para trancar de novo."
+        "relock_nothing": "Nada para trancar de novo.",
+        "strict_removed": "O modo estrito de $name foi tirado sem você.",
+        "strict_mod_off": "$name está no modo estrito, mas o addon está desligado.",
+        "auto_relocked": "$name: $count itens trancados de novo."
     },
     "bc_status": {
         "locked_self": "Trancado por um Lucy Lock, olha só, agora você não pode fazer nada :3",
@@ -305,7 +313,9 @@
         "usage": "/lucydlock (número ou nome)",
         "not_found": "O alvo não está na sala ou está offline.",
         "not_allowed": "Você não tem permissão pra usar esse comando.",
-        "nothing": "Não tem nenhum item pra trancar. Que tal amarrar primeiro?"
+        "nothing": "Não tem nenhum item pra trancar. Que tal amarrar primeiro?",
+        "swap": "Trocar seus cadeados por Divine Padlocks ($count)",
+        "swap_description": "Cadeados de dono, de amantes e de Senhora postos por você. Mesmos portadores de chave."
     },
     "strict_control": {
         "usage": "/lucystrict (número) on | off | lock | unlock | permanent | unpermanent",
@@ -442,7 +452,8 @@
         "sole_key_given": "$name dá a $holder a única chave, agora $name está totalmente à mercê de $holder :3",
         "wrong_combination": "$name vacila e digita uma combinação errada: +$minutes min de castigo",
         "escape": "Que bobeira, $name acha que pode escapar do cadeado: +$minutes min de castigo",
-        "combination_unlock": "$name destranca $items de $wearer, que tal a liberdade?"
+        "combination_unlock": "$name destranca $items de $wearer, que tal a liberdade?",
+        "dlock_swap": "$name troca $count cadeados de $target por Divine Padlocks"
     },
     "anti_deaf": {
         "title": "Anti surdez",
@@ -455,5 +466,21 @@
         "changed_on": "$name permitiu sua anti surdez.",
         "done": "Feito.",
         "description": "Enquanto fones com d-lock ensurdecem, exceto a regra do BCX \"Hearing whitelist\"."
+    },
+    "anti_garble": {
+        "title": "Anti garble",
+        "block": "Bloquear anti garble",
+        "request_off": "$name quer bloquear seu anti garble.",
+        "changed_off": "$name bloqueou seu anti garble.",
+        "changed_on": "$name permitiu seu anti garble.",
+        "description": "Enquanto uma mordaça com d-lock te distorce, os outros só leem as palavras distorcidas."
+    },
+    "block_bcx": {
+        "title": "Bloquear BCX",
+        "block": "Bloquear BCX",
+        "request_off": "$name quer bloquear suas configurações do BCX.",
+        "changed_off": "$name bloqueou suas configurações do BCX.",
+        "changed_on": "$name permitiu suas configurações do BCX.",
+        "description": "Configurações globais, módulos e limpeza de dados do BCX ficam desativados."
     }
 }
