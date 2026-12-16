@@ -2,14 +2,14 @@ name: Lucy Lock checks
 
 on:
   push:
-    branches: [main, "revamp/**"]
+    branches: [main, "revamp/**", "feature/**"]
     paths-ignore:
       - "dist/**"
   pull_request:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -25,16 +25,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
-      - name: Publish CI-tested browser bundle
-        if: github.event_name == 'push'
+      - name: Build upstream Divine Padlock for paired runtime test
         run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/bundle.js dist/bundle.js.map
-          if git diff --cached --quiet; then
-            echo "The tested bundle is already current."
-            exit 0
-          fi
-          git commit -m "Publish CI-tested Lucy Lock bundle [skip ci]"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git clone --depth 1 https://github.com/Stro0dle/divine-padlock.git ../divine-padlock
+          cd ../divine-padlock
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Verify both mods register in one page context
+        run: node scripts/smoke.mjs ../divine-padlock/dist/main.js
