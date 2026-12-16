@@ -72,7 +72,7 @@ function noteFrom(sender: RequestSender, text: string): HTMLElement {
 function undoButton(change: RemoteChange): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "up-button up-button--primary up-local__action";
+    button.className = "ll-button ll-button--primary ll-local__action";
     button.textContent = t("remote.undo");
     button.addEventListener("click", () => {
         button.disabled = true;
