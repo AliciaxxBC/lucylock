@@ -1,4 +1,4 @@
-/** /dlock: Lucy Lock on every free lockable item. */
+/** /lucydlock: Lucy Lock on every free lockable item. */
 import { PADLOCK_ASSET_NAME } from "@/config";
 import { t } from "@/i18n";
 import { findRoomCharacter, nickname } from "@/sdk/characters";
@@ -36,7 +36,7 @@ function lockAll(query: string): void {
 
 export function registerLockAllCommand(): void {
     CommandCombine({
-        Tag: "dlock",
+        Tag: "lucydlock",
         get Description() {
             return t("dlock.command_description");
         },

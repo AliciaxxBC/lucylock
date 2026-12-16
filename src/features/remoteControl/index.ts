@@ -401,7 +401,7 @@ export function loadRemoteControl(): void {
     registerDialogHooks();
     registerRemoteLock();
     CommandCombine({
-        Tag: "rdress",
+        Tag: "lucyrdress",
         get Description() {
             return t("remote.command_description", { name: MOD_NAME });
         },

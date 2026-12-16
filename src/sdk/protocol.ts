@@ -1,9 +1,9 @@
 /** Wire format of mod messages. Pure (no BC globals) for unit tests. */
 
-export const PACKET_TAG = "ModPacket";
+export const PACKET_TAG = "LucyLockPacket";
 /** Reserved for the request / response layer. */
-export const REQUEST_PACKET = "__request";
-export const RESPONSE_PACKET = "__response";
+export const REQUEST_PACKET = "lucylock_request";
+export const RESPONSE_PACKET = "lucylock_response";
 
 const MAX_NAME_LENGTH = 64;
 const MAX_ID_LENGTH = 64;

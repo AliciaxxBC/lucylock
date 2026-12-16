@@ -321,7 +321,7 @@ export function registerStrictControl(): void {
     registerAnswers();
     markPermanentStrict();
     CommandCombine({
-        Tag: "strict",
+        Tag: "lucystrict",
         get Description() {
             return t("strict_control.command_description");
         },

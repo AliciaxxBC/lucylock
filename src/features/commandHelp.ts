@@ -1,9 +1,9 @@
-/** /help dlock: every command of the mod. */
+/** /help lucydlock: every command of the mod. */
 import { MOD_NAME } from "@/config";
 import { hook, HookPriority } from "@/sdk/mod";
 import { sendLocal } from "@/sdk/messaging";
 
-const TAGS = ["dlock", "strict", "rdress"];
+const TAGS = ["lucydlock", "lucystrict", "lucyrdress"];
 
 function listCommands(): void {
     const list = document.createElement("div");
@@ -20,7 +20,7 @@ function listCommands(): void {
 
 export function registerCommandHelp(): void {
     hook("CommandHelp", HookPriority.ADD_BEHAVIOR, (args, next) => {
-        if (String(args[0] ?? "").trim().toLowerCase() !== "dlock") return next(args);
+        if (String(args[0] ?? "").trim().toLowerCase() !== "lucydlock") return next(args);
         listCommands();
     });
 }
