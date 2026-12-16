@@ -1,7 +1,3 @@
-/**
- * Room snapshot omits profiles (plain-text combinations), combination secrets, attempts, log, ledger,
- * and item restore data (big outfits would overflow BC's hidden message size).
- */
 import { LIMITS } from "@/config";
 import { isPenaltyMinutes } from "./timerRules";
 import { isCombinationType } from "./combination";
@@ -40,6 +36,7 @@ export function buildPublicSnapshot(storage: ModStorage, version: string): ModSt
     const locks: Partial<Record<Group, PadlockEntry>> = {};
     for (const [group, entry] of Object.entries(storage.padlock.locks ?? {}) as [Group, PadlockEntry | undefined][]) {
         if (!entry?.item?.name) continue;
+        // Only the item name: full outfits overflow BC's hidden message size.
         locks[group] = { ...compactConfig(entry), item: { name: entry.item.name }, owner: entry.owner };
     }
     return {
@@ -58,8 +55,11 @@ export function buildPublicSnapshot(storage: ModStorage, version: string): ModSt
             ...sanitizeSettingsLock(storage.padlock as Record<string, unknown>),
             putMinimumRole: storage.padlock.putMinimumRole,
             antiGarbleOff: storage.padlock.antiGarbleOff === true || undefined,
+            antiGarbleRole: storage.padlock.antiGarbleRole,
             antiDeafOff: storage.padlock.antiDeafOff === true || undefined,
             antiDeafRole: storage.padlock.antiDeafRole,
+            bcxOff: storage.padlock.bcxOff === true || undefined,
+            bcxRole: storage.padlock.bcxRole,
             synced: (storage.padlock.synced ?? []).map((s) => ({ ...publicConfig(compactConfig(s)), groupNames: [...s.groupNames] })),
             locks
         }
@@ -69,7 +69,6 @@ export function buildPublicSnapshot(storage: ModStorage, version: string): ModSt
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isGroupName = (v: unknown): v is Group => typeof v === "string" && /^Item\w{1,40}$/.test(v);
 
-/** Never keeps combination secrets. */
 export function sanitizePublicConfig(raw: Record<string, unknown>): PadlockConfig {
     return sanitizeConfig(raw);
 }
@@ -94,7 +93,6 @@ function sanitizeConfig(raw: Record<string, unknown>): PadlockConfig {
     return config;
 }
 
-/** Drops unknown or malformed fields; `null` when not a storage object. */
 export function sanitizeRemoteStorage(raw: unknown): ModStorage | null {
     if (!isObject(raw) || !isObject(raw.padlock)) return null;
     const padlock = raw.padlock;
@@ -137,8 +135,11 @@ export function sanitizeRemoteStorage(raw: unknown): ModStorage | null {
             ...sanitizeSettingsLock(padlock),
             putMinimumRole: isPutRole(padlock.putMinimumRole) ? padlock.putMinimumRole : undefined,
             antiGarbleOff: padlock.antiGarbleOff === true || undefined,
+            antiGarbleRole: isPutRole(padlock.antiGarbleRole) ? padlock.antiGarbleRole : undefined,
             antiDeafOff: padlock.antiDeafOff === true || undefined,
             antiDeafRole: isPutRole(padlock.antiDeafRole) ? padlock.antiDeafRole : undefined,
+            bcxOff: padlock.bcxOff === true || undefined,
+            bcxRole: isPutRole(padlock.bcxRole) ? padlock.bcxRole : undefined,
             synced,
             locks
         }
