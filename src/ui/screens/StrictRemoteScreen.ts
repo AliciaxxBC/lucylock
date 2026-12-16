@@ -106,7 +106,7 @@ export class StrictRemoteScreen extends Screen {
 
     private values(page: HTMLElement): (label: string, text: string) => void {
         const status = this.section({ parent: page });
-        return (label, text) => this.row({ parent: status, label }).append(el("span", "up-form-row__value", text));
+        return (label, text) => this.row({ parent: status, label }).append(el("span", "ll-form-row__value", text));
     }
 
     /** Every action is shown; those not allowed stay disabled. One request at a time. */
@@ -115,7 +115,7 @@ export class StrictRemoteScreen extends Screen {
         let sent = false;
         for (const [text, send] of buttons) {
             this.button({
-                parent: section, text, className: "up-link-row",
+                parent: section, text, className: "ll-link-row",
                 disabled: () => sent || send === null,
                 onClick: async () => {
                     if (send === null) return;

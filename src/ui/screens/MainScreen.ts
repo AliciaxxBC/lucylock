@@ -104,11 +104,11 @@ export class MainScreen extends Screen {
     }
 
     private value(parent: HTMLElement, label: string, value: string): void {
-        this.row({ parent, label }).append(el("span", "up-form-row__value", value));
+        this.row({ parent, label }).append(el("span", "ll-form-row__value", value));
     }
 
     private link(parent: HTMLElement, text: string, action: { onClick?: () => void; href?: string }): void {
-        this.button({ parent, text, className: `up-link-row${action.href ? " up-link-row--external" : ""}`, ...action });
+        this.button({ parent, text, className: `ll-link-row${action.href ? " ll-link-row--external" : ""}`, ...action });
     }
 
     private loadOverview(page: HTMLElement): void {
@@ -347,7 +347,7 @@ export class MainScreen extends Screen {
         const profiles = modStorage.padlock.profiles ?? [];
         const list = this.section({ parent: page });
         if (profiles.length === 0) {
-            this.text({ parent: list, text: t("settings.profiles.profiles_empty"), tone: "muted", align: "center", className: "up-placeholder" });
+            this.text({ parent: list, text: t("settings.profiles.profiles_empty"), tone: "muted", align: "center", className: "ll-placeholder" });
             return;
         }
         for (const profile of profiles) {
@@ -357,7 +357,7 @@ export class MainScreen extends Screen {
                 onClick: () => this.open(new PadlockEditorScreen({ mode: "profile", profile }))
             });
             this.button({
-                parent: slot, icon: icon(faTrashCan), variant: "ghost", className: "up-button--destructive",
+                parent: slot, icon: icon(faTrashCan), variant: "ghost", className: "ll-button--destructive",
                 tooltip: { text: t("common.delete"), side: "left" },
                 onClick: async () => {
                     if (!(await confirmDialog(t("dialogs.confirm_config_deleting")))) return;

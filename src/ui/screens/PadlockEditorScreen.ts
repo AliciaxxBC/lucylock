@@ -82,7 +82,7 @@ const CURRENT_SOURCE = "";
 let previewCharacter: Character | null = null;
 
 function chip(text: string, tone?: "ok" | "info" | "warn" | "danger" | "accent", glyph?: SVGElement): HTMLElement {
-    const element = el("span", `up-chip${tone ? ` up-chip--${tone}` : ""}`);
+    const element = el("span", `ll-chip${tone ? ` ll-chip--${tone}` : ""}`);
     if (glyph) element.append(glyph);
     element.append(document.createTextNode(text));
     return element;
@@ -238,8 +238,8 @@ export class PadlockEditorScreen extends Screen {
                 : await requestCombinationCheck(this.target, this.group!, value);
         this.unlock.correct = result === "ok";
         for (const input of inputs) {
-            input.classList.toggle("up-input--valid", this.unlock.correct);
-            input.classList.toggle("up-input--invalid", !this.unlock.correct);
+            input.classList.toggle("ll-input--valid", this.unlock.correct);
+            input.classList.toggle("ll-input--invalid", !this.unlock.correct);
         }
         if (this.unlock.correct) {
             toasts.success({ message: t("toasts.correct_combination"), duration: 3000 });
@@ -360,7 +360,7 @@ export class PadlockEditorScreen extends Screen {
 
     private kv(parent: HTMLElement, key: string, value: string | Node): void {
         const slot = this.row({ parent, label: key });
-        const valueElement = el("span", "up-form-row__value");
+        const valueElement = el("span", "ll-form-row__value");
         valueElement.append(value);
         slot.append(valueElement);
     }
@@ -399,15 +399,15 @@ export class PadlockEditorScreen extends Screen {
             [!!this.settings.combination?.type && !this.soleKey, tx("unlock_by_code_note")]
         ];
         for (const [on, text] of methods) {
-            const mark = el("span", `up-mark up-mark--${on ? "on" : "off"}`);
+            const mark = el("span", `ll-mark ll-mark--${on ? "on" : "off"}`);
             mark.append(icon(on ? faCheck : faXmark));
-            this.row({ parent: ways, label: text, className: on ? "" : "up-form-row--off" }).append(mark);
+            this.row({ parent: ways, label: text, className: on ? "" : "ll-form-row--off" }).append(mark);
         }
 
         if (this.acceptsCombination) this.unlockSection(page);
 
         const actions = this.section({ parent: page });
-        this.button({ parent: actions, text: tx("save_as_profile"), className: "up-link-row", onClick: () => void this.exportProfile() });
+        this.button({ parent: actions, text: tx("save_as_profile"), className: "ll-link-row", onClick: () => void this.exportProfile() });
     }
 
     private loadOpaquePage(page: HTMLElement): void {
@@ -455,12 +455,12 @@ export class PadlockEditorScreen extends Screen {
             });
         } else {
             this.listen(window, "keydown", (event) => this.onPinKeyDown(event));
-            const row = this.container({ parent: section, className: "up-pin" });
+            const row = this.container({ parent: section, className: "ll-pin" });
             this.pinInputs = [];
             for (let i = 0; i < LIMITS.pinLength; i++) {
                 const input = this.input({
                     parent: row,
-                    className: "up-input--pin",
+                    className: "ll-input--pin",
                     value: this.unlock.value[i] ?? "",
                     maxLength: 1,
                     inputMode: "numeric",
@@ -514,7 +514,7 @@ export class PadlockEditorScreen extends Screen {
                 }
             }
         });
-        const row = this.container({ parent: combinationSection, className: "up-row", style: { flexWrap: "nowrap" } });
+        const row = this.container({ parent: combinationSection, className: "ll-row", style: { flexWrap: "nowrap" } });
         const combination = this.input({
             parent: row,
             placeholder: this.settings.combination?.type ? tx("combination_keep_placeholder") : tx("combination_placeholder"),
@@ -564,7 +564,7 @@ export class PadlockEditorScreen extends Screen {
             const date = new Date(iso);
             return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
         };
-        const timerRow = this.container({ parent: timerSection, className: "up-row", style: { flexWrap: "nowrap" } });
+        const timerRow = this.container({ parent: timerSection, className: "ll-row", style: { flexWrap: "nowrap" } });
         const unlockTime = this.input({
             parent: timerRow,
             type: "datetime-local",
@@ -586,7 +586,7 @@ export class PadlockEditorScreen extends Screen {
 
         const HOUR = 3_600_000;
         const steps: [string, number][] = [["timer_minus_day", -24 * HOUR], ["timer_minus_hour", -HOUR], ["timer_plus_hour", HOUR], ["timer_plus_day", 24 * HOUR]];
-        const stepRow = this.container({ parent: timerSection, className: "up-row" });
+        const stepRow = this.container({ parent: timerSection, className: "ll-row" });
         for (const [label, delta] of steps) {
             this.button({
                 parent: stepRow, text: tx(label), variant: "ghost",
@@ -703,7 +703,7 @@ export class PadlockEditorScreen extends Screen {
     private loadNotePage(page: HTMLElement): void {
         this.pageHead(page, tx("tabs.note"));
         const section = this.section({ parent: page, description: tx("note_description") });
-        const counter = el("span", "up-chip");
+        const counter = el("span", "ll-chip");
         const updateCounter = () => {
             counter.textContent = `${(this.settings.note ?? "").length} / ${LIMITS.noteMaxLength}`;
         };
@@ -721,7 +721,7 @@ export class PadlockEditorScreen extends Screen {
             }
         });
         updateCounter();
-        const row = this.container({ parent: section, className: "up-row up-row--end" });
+        const row = this.container({ parent: section, className: "ll-row ll-row--end" });
         row.append(counter);
     }
 
@@ -818,15 +818,15 @@ export class PadlockEditorScreen extends Screen {
     private loadLogPage(page: HTMLElement): void {
         this.pageHead(page, tx("tabs.log"), tx("log_description"));
         const section = this.section({ parent: page });
-        const list = this.container({ parent: section, className: "up-event-log" });
-        const pager = this.container({ parent: section, className: "up-row up-row--end" });
+        const list = this.container({ parent: section, className: "ll-event-log" });
+        const pager = this.container({ parent: section, className: "ll-row ll-row--end" });
         const PER_PAGE = 10;
         let current = 0;
         const render = (events: readonly PadlockEvent[] | null) => {
             list.replaceChildren();
             pager.replaceChildren();
             if (events === null || events.length === 0) {
-                list.append(el("div", "up-empty", events === null ? tx("log_unavailable") : tx("log_empty")));
+                list.append(el("div", "ll-empty", events === null ? tx("log_unavailable") : tx("log_empty")));
                 return;
             }
             // Newest first.
@@ -836,7 +836,7 @@ export class PadlockEditorScreen extends Screen {
             for (const event of newest.slice(current * PER_PAGE, (current + 1) * PER_PAGE)) list.append(this.renderEvent(event));
             if (pages <= 1) return;
             const step = (label: string, target: number) => {
-                const button = el("button", "up-button up-button--ghost", label);
+                const button = el("button", "ll-button ll-button--ghost", label);
                 button.type = "button";
                 button.disabled = target < 0 || target >= pages;
                 button.addEventListener("click", () => {
@@ -848,7 +848,7 @@ export class PadlockEditorScreen extends Screen {
             };
             pager.append(
                 step(tx("log_previous"), current - 1),
-                el("span", "up-text up-text--small", tx("log_page", { current: current + 1, total: pages })),
+                el("span", "ll-text ll-text--small", tx("log_page", { current: current + 1, total: pages })),
                 step(tx("log_next"), current + 1)
             );
         };
@@ -856,7 +856,7 @@ export class PadlockEditorScreen extends Screen {
             render(playerEventLog());
             return;
         }
-        list.append(el("div", "up-empty", tx("log_loading")));
+        list.append(el("div", "ll-empty", tx("log_loading")));
         const log = this.isInspect && hasRemoteSync(this.target) ? fetchRemoteEventLog(this.target) : fetchEventLog(this.target);
         void log.then((events) => {
             if (list.isConnected) render(events);
@@ -865,7 +865,7 @@ export class PadlockEditorScreen extends Screen {
 
     /** Text nodes only: the log comes from another player. */
     private renderEvent(event: PadlockEvent): HTMLElement {
-        const row = el("div", "up-event-log__row");
+        const row = el("div", "ll-event-log__row");
         const parts = [tx(`log_kinds.${event.kind}`)];
         if (event.group) {
             const group = AssetGroupGet(this.target.AssetFamily, event.group as AssetGroupName);
@@ -882,9 +882,9 @@ export class PadlockEditorScreen extends Screen {
             // `detail` is the technical asset name: show the display name.
             parts.push(assetDisplayName(event.group, event.detail, this.target.AssetFamily));
         }
-        row.append(el("span", "up-event-log__time", formatDateTime(event.t)), el("span", "", parts.join(" · ")));
+        row.append(el("span", "ll-event-log__time", formatDateTime(event.t)), el("span", "", parts.join(" · ")));
         if (event.kind === "bypass_blocked" || event.kind === "clock_changed" || event.kind === "combination_lockout") {
-            row.classList.add("up-event-log__row--warning");
+            row.classList.add("ll-event-log__row--warning");
         }
         return row;
     }
@@ -963,17 +963,17 @@ export class PadlockEditorScreen extends Screen {
 
     private loadSyncPage(page: HTMLElement): void {
         const preview = previewCharacter!;
-        page.classList.add("up-main--fill");
-        this.onDispose(() => page.classList.remove("up-main--fill"));
+        page.classList.add("ll-main--fill");
+        this.onDispose(() => page.classList.remove("ll-main--fill"));
         this.pageHead(page, tx("tabs.syncing"), tx("sync_source_description"));
-        const layout = this.container({ parent: page, className: "up-sync" });
-        const left = this.container({ parent: layout, className: "up-sync__side" });
+        const layout = this.container({ parent: page, className: "ll-sync" });
+        const left = this.container({ parent: layout, className: "ll-sync__side" });
         const stageColumn = this.container({ parent: layout }); // the character is drawn on the canvas behind this column
 
         const source = this.section({ parent: left });
         this.select({
             parent: this.row({ parent: source, label: tx("sync_source") }),
-            className: "up-popup",
+            className: "ll-popup",
             options: [
                 { value: CURRENT_SOURCE, label: tx("current_config_description") },
                 ...(modStorage.padlock.profiles ?? []).map((profile) => ({ value: profile.name, label: profile.name }))
@@ -985,15 +985,15 @@ export class PadlockEditorScreen extends Screen {
             }
         });
 
-        const selectAll = el("button", "up-button up-button--ghost", tx("select_all"));
-        const selectNone = el("button", "up-button up-button--ghost", tx("select_none"));
+        const selectAll = el("button", "ll-button ll-button--ghost", tx("select_all"));
+        const selectNone = el("button", "ll-button ll-button--ghost", tx("select_none"));
         for (const button of [selectAll, selectNone]) button.type = "button";
         const zonesSection = this.section({
-            parent: left, className: "up-sync__zones",
+            parent: left, className: "ll-sync__zones",
             title: tx("sync_zones"), description: tx("sync_hint"), aside: [selectAll, selectNone]
         });
-        const list = this.container({ parent: zonesSection, className: "up-sync__list" });
-        const legend = this.container({ parent: zonesSection, className: "up-legend" });
+        const list = this.container({ parent: zonesSection, className: "ll-sync__list" });
+        const legend = this.container({ parent: zonesSection, className: "ll-legend" });
         const legendItems: [string, string[]][] = [
             [tx("legend_available"), zoneClassNames("available", false, false)],
             [tx("legend_selected"), zoneClassNames("available", true, false)],
@@ -1001,13 +1001,13 @@ export class PadlockEditorScreen extends Screen {
             [tx("legend_limited"), zoneClassNames("limited", false, false)]
         ];
         for (const [label, classes] of legendItems) {
-            const item = el("span", "up-legend__item");
-            const swatch = el("span", [...classes, "up-legend__swatch"].join(" "));
+            const item = el("span", "ll-legend__item");
+            const swatch = el("span", [...classes, "ll-legend__swatch"].join(" "));
             item.append(swatch, document.createTextNode(label));
             legend.append(item);
         }
         const syncButton = this.button({
-            parent: left, variant: "primary", className: "up-button--wide",
+            parent: left, variant: "primary", className: "ll-button--wide",
             text: this.syncButtonLabel(),
             disabled: () => this.selection.size === 0,
             onClick: () => void this.syncSelectedZones()
@@ -1015,7 +1015,7 @@ export class PadlockEditorScreen extends Screen {
 
         const stage = canvasRectOf(stageColumn) ?? DEFAULT_STAGE;
         this.preview = previewIn(stage);
-        this.container({ ...stage, className: "up-stage" });
+        this.container({ ...stage, className: "ll-stage" });
         const at = this.preview;
 
         const groups = this.padlockGroups();
@@ -1031,17 +1031,17 @@ export class PadlockEditorScreen extends Screen {
             render();
         };
         const hover = (group: Group, on: boolean) => {
-            rows.get(group)?.classList.toggle("up-zone-row--hover", on);
-            for (const overlay of overlays.get(group) ?? []) overlay.classList.toggle("up-zone--hover", on);
+            rows.get(group)?.classList.toggle("ll-zone-row--hover", on);
+            for (const overlay of overlays.get(group) ?? []) overlay.classList.toggle("ll-zone--hover", on);
         };
 
         for (const group of groups) {
-            const row = el("button", "up-zone-row");
+            const row = el("button", "ll-zone-row");
             row.type = "button";
-            const tick = el("span", "up-zone-row__tick");
+            const tick = el("span", "ll-zone-row__tick");
             tick.append(checkIcon());
-            const status = el("span", "up-chip");
-            row.append(tick, el("span", "up-zone-row__name", group.Description), status);
+            const status = el("span", "ll-chip");
+            row.append(tick, el("span", "ll-zone-row__name", group.Description), status);
             if (group.Name === this.group) row.append(chip(tx("zone_current"), "accent"));
             row.addEventListener("click", () => toggle(group.Name));
             row.addEventListener("mouseenter", () => hover(group.Name, true));
@@ -1054,14 +1054,14 @@ export class PadlockEditorScreen extends Screen {
                 DialogGetCharacterZone(preview, zone, at.x, at.y, at.zoom, preview.HeightRatio));
             overlays.set(group.Name, rects.map(([x, y, width, height]) => {
                 const overlay = this.button({ x, y, width, height, fontSize: 2.2, tooltip: { text: group.Description, side: "left" } });
-                overlay.className = "up-el up-zone";
+                overlay.className = "ll-el ll-zone";
                 overlay.addEventListener("click", () => toggle(group.Name));
                 overlay.addEventListener("mouseenter", () => hover(group.Name, true));
                 overlay.addEventListener("mouseleave", () => hover(group.Name, false));
                 return overlay;
             }));
         }
-        if (groups.length === 0) list.append(el("div", "up-empty", tx("sync_nothing")));
+        if (groups.length === 0) list.append(el("div", "ll-empty", tx("sync_nothing")));
 
         const statusLabel: Record<ZoneStatus, [string, "info" | "danger" | undefined]> = {
             available: [tx("zone_available"), undefined],
@@ -1073,20 +1073,20 @@ export class PadlockEditorScreen extends Screen {
                 const selected = this.selection.has(zone.group);
                 const current = zone.group === this.group;
                 const row = rows.get(zone.group)!;
-                row.classList.toggle("up-zone-row--selected", selected);
+                row.classList.toggle("ll-zone-row--selected", selected);
                 row.disabled = zone.status === "limited" && !selected;
                 row.setAttribute("aria-pressed", String(selected));
                 const [label, tone] = statusLabel[zone.status];
                 const status = statusChip.get(zone.group)!;
                 // Copying this padlock's own settings onto itself changes nothing worth a status.
                 status.textContent = current && this.syncSource === CURRENT_SOURCE && zone.status !== "limited" ? "" : label;
-                status.className = `up-chip up-chip--${tone}`;
+                status.className = `ll-chip ll-chip--${tone}`;
                 for (const overlay of overlays.get(zone.group) ?? []) {
-                    const hovered = overlay.classList.contains("up-zone--hover");
-                    overlay.className = ["up-el", ...zoneClassNames(zone.status, selected, current), ...(hovered ? ["up-zone--hover"] : [])].join(" ");
+                    const hovered = overlay.classList.contains("ll-zone--hover");
+                    overlay.className = ["ll-el", ...zoneClassNames(zone.status, selected, current), ...(hovered ? ["ll-zone--hover"] : [])].join(" ");
                 }
             }
-            const label = syncButton.querySelector(".up-button__label");
+            const label = syncButton.querySelector(".ll-button__label");
             if (label) label.textContent = this.syncButtonLabel();
         };
         const refresh = () => {
@@ -1158,8 +1158,8 @@ export class PadlockEditorScreen extends Screen {
             });
         }
 
-        const footer = el("div", "up-footer");
-        const note = el("span", "up-footer__note");
+        const footer = el("div", "ll-footer");
+        const note = el("span", "ll-footer__note");
         footer.append(note);
         const { column } = this.nav({
             items,
