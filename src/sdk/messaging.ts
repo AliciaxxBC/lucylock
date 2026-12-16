@@ -151,7 +151,7 @@ export function possessive(character: Character): string {
 export function sendLocal(content: string | Node): void {
     if (!ServerPlayerIsInChatRoom()) return;
     const div = document.createElement("div");
-    div.classList.add("ChatMessage", "ChatMessageLocalMessage", "up-local");
+    div.classList.add("ChatMessage", "ChatMessageLocalMessage", "ll-local");
     div.dataset.time = ChatRoomCurrentTime();
     div.dataset.sender = String(Player.MemberNumber);
     if (typeof content === "string") div.textContent = content;
